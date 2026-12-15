@@ -52,12 +52,12 @@ PrefsAssistant.prototype.setup = function() {
 		this.prefs
 	);
 	
-	this.controller.setupWidget("agePicker",
+	this.controller.setupWidget("ageField",
 		this.attributes = {
 			modelProperty: "age",
-			label: $L(" "),
-	        min: 18,
-	        max: 99
+			modifierState: Mojo.Widget.numLock,
+			maxLength: 3,
+			focusMode: Mojo.Widget.focusSelectMode
 		},
 	    this.prefs
 	);
@@ -194,7 +194,7 @@ PrefsAssistant.prototype.activate = function(event){
 	Mojo.Event.listen(this.controller.get("genderSelector"), Mojo.Event.propertyChange, this.saveHandler);
 	Mojo.Event.listen(this.controller.get("heightField"), Mojo.Event.propertyChange, this.saveHandler);
 	Mojo.Event.listen(this.controller.get("weightField"), Mojo.Event.propertyChange, this.saveHandler);
-	Mojo.Event.listen(this.controller.get("agePicker"), Mojo.Event.propertyChange, this.saveHandler);
+	Mojo.Event.listen(this.controller.get("ageField"), Mojo.Event.propertyChange, this.saveHandler);
 	Mojo.Event.listen(this.controller.get("limitField"), Mojo.Event.propertyChange, this.saveHandler);
 	Mojo.Event.listen(this.controller.get("calcSelector"), Mojo.Event.propertyChange, this.saveHandler);
 	Mojo.Event.listen(this.controller.get("historyMaxDaysPicker"), Mojo.Event.propertyChange, this.saveHandler);
@@ -218,7 +218,7 @@ PrefsAssistant.prototype.deactivate = function(){
 	Mojo.Event.stopListening(this.controller.get("genderSelector"), Mojo.Event.propertyChange, this.saveHandler);
 	Mojo.Event.stopListening(this.controller.get("heightField"), Mojo.Event.propertyChange, this.saveHandler);
 	Mojo.Event.stopListening(this.controller.get("weightField"), Mojo.Event.propertyChange, this.saveHandler);
-	Mojo.Event.stopListening(this.controller.get("agePicker"), Mojo.Event.propertyChange, this.saveHandler);
+	Mojo.Event.stopListening(this.controller.get("ageField"), Mojo.Event.propertyChange, this.saveHandler);
 	Mojo.Event.stopListening(this.controller.get("unitsSelector"), Mojo.Event.propertyChange, this.changeUnitsHandler);
 	Mojo.Event.stopListening(this.controller.get("limitField"), Mojo.Event.propertyChange, this.saveHandler);
 	Mojo.Event.stopListening(this.controller.get("calcSelector"), Mojo.Event.propertyChange, this.saveHandler);
