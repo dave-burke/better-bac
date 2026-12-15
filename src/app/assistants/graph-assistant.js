@@ -35,6 +35,13 @@ GraphAssistant.prototype.setup = function() {
 	        value: "12h",
 	    }
 	);
+
+	this.cmdMenuModel = {
+		items: [
+			{label: "Back", command: "back-cmd"}
+		]
+	};
+	this.controller.setupWidget(Mojo.Menu.commandMenu, undefined, this.cmdMenuModel);
 	
 	this.controller.serviceRequest('palm://com.palm.systemservice', {
 	    method: 'time/getSystemTime',
@@ -54,6 +61,13 @@ GraphAssistant.prototype.setup = function() {
 	    ]
 	};
 	this.controller.setupWidget(Mojo.Menu.appMenu, this.appMenuAttr, this.appMenuModel);
+}
+
+GraphAssistant.prototype.handleCommand = function(event){
+	if(event.type === Mojo.Event.command && event.command === "back-cmd"){
+		this.controller.stageController.popScene();
+		event.stopPropagation();
+	}
 }
 
 GraphAssistant.prototype.activate = function(event){
