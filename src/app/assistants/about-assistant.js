@@ -31,6 +31,20 @@ AboutAssistant.prototype.setup = function() {
 		items: [{ label: "Review this app", command: "do-appCatalog"}]
 	};
 	this.controller.setupWidget(Mojo.Menu.appMenu, this.appMenuAttr, this.appMenuModel);
+
+	this.cmdMenuModel = {
+		items: [
+			{label: $L("Back"), command: "back-cmd"}
+		]
+	};
+	this.controller.setupWidget(Mojo.Menu.commandMenu, undefined, this.cmdMenuModel);
+}
+
+AboutAssistant.prototype.handleCommand = function(event) {
+	if(event.type === Mojo.Event.command && event.command === "back-cmd") {
+		this.controller.stageController.popScene();
+		event.stopPropagation();
+	}
 }
 
 AboutAssistant.prototype.activate = function(event) {

@@ -64,7 +64,14 @@ HelpManAssistant.prototype.setup = function() {
 		}
 	);
 	this.controller.listen('toc', Mojo.Event.listTap, this.listTapHandler.bindAsEventListener(this));
-	
+
+	this.cmdMenuModel = {
+		items: [
+			{label: $L("Back"), command: "back-cmd"}
+		]
+	};
+	this.controller.setupWidget(Mojo.Menu.commandMenu, undefined, this.cmdMenuModel);
+
 	this.appMenuAttr = {
 	    omitDefaultItems: true
 	};
@@ -73,6 +80,13 @@ HelpManAssistant.prototype.setup = function() {
 		items: [{ label: "Review this app", command: "do-appCatalog"}]
 	};
 	this.controller.setupWidget(Mojo.Menu.appMenu, this.appMenuAttr, this.appMenuModel);
+};
+
+HelpManAssistant.prototype.handleCommand = function(event) {
+	if(event.type === Mojo.Event.command && event.command === "back-cmd") {
+		this.controller.stageController.popScene();
+		event.stopPropagation();
+	}
 };
 
 HelpManAssistant.prototype.listTapHandler = function(event) {

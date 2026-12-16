@@ -148,7 +148,14 @@ HelpChangelogAssistant.prototype.setup = function() {
 			items: this.changelog
 		}
 	);
-	
+
+	this.cmdMenuModel = {
+		items: [
+			{label: $L("Back"), command: "back-cmd"}
+		]
+	};
+	this.controller.setupWidget(Mojo.Menu.commandMenu, undefined, this.cmdMenuModel);
+
 	this.appMenuAttr = {
 	    omitDefaultItems: true
 	};
@@ -157,6 +164,13 @@ HelpChangelogAssistant.prototype.setup = function() {
 		items: [{ label: "Review this app", command: "do-appCatalog"}]
 	};
 	this.controller.setupWidget(Mojo.Menu.appMenu, this.appMenuAttr, this.appMenuModel);
+};
+
+HelpChangelogAssistant.prototype.handleCommand = function(event) {
+	if(event.type === Mojo.Event.command && event.command === "back-cmd") {
+		this.controller.stageController.popScene();
+		event.stopPropagation();
+	}
 };
 
 HelpChangelogAssistant.prototype.formatLog = function(log){

@@ -63,6 +63,7 @@ FavDrinksAssistant.prototype.setup = function () {
     items: [
       { label: "Custom drink", command: "do-custom" },
       { label: "Update list", command: "import-web-official" },
+      { label: $L("Back"), command: "back-cmd" },
     ],
   };
   this.controller.setupWidget(
@@ -297,6 +298,10 @@ FavDrinksAssistant.prototype.handleCommand = function (event) {
             { label: "No", value: false, type: "negative" },
           ],
         });
+        event.stopPropagation();
+        break;
+      case "back-cmd":
+        this.controller.stageController.popScene();
         event.stopPropagation();
         break;
     }

@@ -42,7 +42,14 @@ HelpAssistant.prototype.setup = function() {
 	}, this.supportModel);
 
 	this.controller.listen('supportList', Mojo.Event.listTap, this.listTapHandler.bindAsEventListener(this));
-	
+
+	this.cmdMenuModel = {
+		items: [
+			{label: $L("Back"), command: "back-cmd"}
+		]
+	};
+	this.controller.setupWidget(Mojo.Menu.commandMenu, undefined, this.cmdMenuModel);
+
 	this.appMenuAttr = {
 	    omitDefaultItems: true
 	};
@@ -52,6 +59,13 @@ HelpAssistant.prototype.setup = function() {
 	};
 	this.controller.setupWidget(Mojo.Menu.appMenu, this.appMenuAttr, this.appMenuModel);
 
+};
+
+HelpAssistant.prototype.handleCommand = function(event) {
+	if(event.type === Mojo.Event.command && event.command === "back-cmd") {
+		this.controller.stageController.popScene();
+		event.stopPropagation();
+	}
 };
 HelpAssistant.prototype.listTapHandler = function(event) {
 	var target = event.item.target;

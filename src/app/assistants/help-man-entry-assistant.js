@@ -29,7 +29,14 @@ HelpManEntryAssistant.prototype.setup = function() {
 	Mojo.Log.info('Loading scene ' + this.scene);
     this.controller.get('content').innerHTML = Mojo.View.render({template: this.scene});
 	this.controller.get('title').innerHTML = this.title;
-	
+
+	this.cmdMenuModel = {
+		items: [
+			{label: $L("Back"), command: "back-cmd"}
+		]
+	};
+	this.controller.setupWidget(Mojo.Menu.commandMenu, undefined, this.cmdMenuModel);
+
 	this.appMenuAttr = {
 	    omitDefaultItems: true
 	};
@@ -38,4 +45,11 @@ HelpManEntryAssistant.prototype.setup = function() {
 		items: [{ label: "Review this app", command: "do-appCatalog"}]
 	};
 	this.controller.setupWidget(Mojo.Menu.appMenu, this.appMenuAttr, this.appMenuModel);
+};
+
+HelpManEntryAssistant.prototype.handleCommand = function(event) {
+	if(event.type === Mojo.Event.command && event.command === "back-cmd") {
+		this.controller.stageController.popScene();
+		event.stopPropagation();
+	}
 };
