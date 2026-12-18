@@ -1,2 +1,39 @@
 # Overview
 
+Rewrite the legacy webOS Mojo app in `mojo/` as a Progressive Web App in `app/`. Tasks are listed in canonical order and track status with checkboxes. Each substantial item gets a `spec-[description].md` when work on it begins.
+
+## Foundation
+
+- [ ] Define tech stack — Vue/npm/GitHub Pages baseline; language, build/dev tooling, test runner, lint/format, and PWA tooling.
+- [ ] Determine UXP — look and feel; evaluate Vue UI frameworks (e.g., Vuetify) vs. custom styling, and add the choice to the tech stack.
+- [ ] Create skeleton project — `app/` with routing, PWA manifest/service worker, CI, test harness, and a deployable empty shell.
+- [ ] Review BAC estimation methods — check for post-legacy research or better methods; recommend keeping Widmark/Watson or changing before the core port.
+- [ ] Port core BAC domain logic — BAC math (Widmark/Watson unless the review changes them), decay, time-to-target, conversions, formatting, validation, defaults, plus the drink-state engine (recalculate/soberUp/history cleanup) currently embedded in `main-assistant.js` and `stage-assistant.js`; unit tests must match legacy behavior except for approved fixes.
+- [ ] Design data model and persistence — replace `Mojo.Depot` with `localStorage` for `state`, `prefs`, and `favDrinks`; define schema, migrations, and storage limits.
+- [x] Map webOS integrations to web APIs — decisions recorded in `decisions.md`: alarms/notifications included; file import/export via browser file input/save dialogs; first-launch flags via `localStorage`; email export and app-catalog links out of scope.
+
+## Core pages
+
+Convert in this order so each stage is runnable and testable.
+
+- [ ] Convert main scene — current BAC/status, drink list with history dividers, swipe/delete, clear-all, and 30s refresh; testable with seeded state.
+- [ ] Convert custom drink scene — add/edit drink, unit toggle, time picker, live BAC/time preview, and validation; completes the add-drink loop so the app is minimally usable.
+- [ ] Convert prefs scene — profile, units, calc method, history limits, and alarms; unit conversion and persistence make BAC results meaningful.
+- [ ] Convert favorite drinks scene — searchable saved drinks, tap-to-add, delete, import (web/custom URL/file picker), export via save dialog, and the import dialogs.
+- [ ] Convert graph scene — BAC-over-time chart with 12h/24h/all ranges.
+
+## Secondary pages
+
+- [ ] Convert first-time scene — one-time safety disclaimer/onboarding.
+- [ ] Convert about scene.
+- [ ] Convert help scene — links to the user manual and changelog; no support email.
+- [ ] Convert user manual — table of contents, entry template, and all manual entries.
+- [ ] Convert changelog scene.
+- [ ] Implement alarms and notifications — best-effort scheduling with web notification APIs; notification taps open the main scene (no separate dashboard).
+
+## Release readiness
+
+- [ ] Verify legacy parity — exercise recalculation, decay, history cleanup, and edge cases against the Mojo app; document intentional differences.
+- [ ] PWA polish — icons, offline behavior, update flow, and installability.
+- [ ] Accessibility and responsive UI pass.
+- [ ] Deployment — GitHub Pages hosting, release process, and links/retirement plan for the legacy app.
