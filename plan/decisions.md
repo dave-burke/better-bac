@@ -15,9 +15,27 @@ The PWA will not import data from the legacy Mojo app. Users start fresh; there 
 - **App-catalog links:** Out of scope; omit "Review this app" links.
 - **First-launch flags:** Use a `localStorage` flag.
 
+## Tech stack
+
+- **App:** Vue 3, TypeScript, and Vite, using npm. Vue Router for navigation and Pinia for shared domain state.
+- **UI:** Vuetify 4 (see UXP below).
+- **PWA:** `vite-plugin-pwa` (Workbox-based) for the manifest and service worker.
+- **Testing:** Vitest, Vue Test Utils, and jsdom for unit/component tests. Add an end-to-end runner only when a spec needs one.
+- **Lint/format:** ESLint and Prettier with the standard Vue and TypeScript configurations.
+- **Runtime/deploy:** Current Node LTS for development; GitHub Actions builds and deploys to GitHub Pages.
+- **Structure:** Keep BAC/domain logic as plain TypeScript modules independent of Vue and Vuetify so it can be tested without a UI.
+
+## UXP
+
+- **Choice:** Vuetify 4 with its Material Design 3 baseline and a mobile-first responsive layout.
+- **Usage:** Default to Vuetify components and theming. Use custom CSS only for app-specific layout and BAC presentation, not a parallel design system.
+- **Appearance:** Support `system`, `light`, and `dark` modes, stored in app preferences and defaulting to `system`. Vuetify's system theme follows `prefers-color-scheme` and updates at runtime.
+- **Mojo easter egg:** Support a hidden, runtime-switchable `mojo` theme. Implement it as a custom Vuetify theme plus scoped CSS overrides, using Vuetify 4 cascade layers. Aim for first-glance fidelity on core screens, not pixel-perfect parity. Build after the core UI; do not let it drive the skeleton.
+- **Rationale:** Most screens are forms, lists, dialogs, and pickers; Vuetify covers these with less custom UI and accessibility work. Accept the Material look and extra dependency/bundle cost for a private app.
+- **Boundary:** The graph scene's charting library is a separate decision for that scene's spec.
+
 ## Platform and data
 
-- **Stack:** Vue, npm, and GitHub Pages. Detailed choices belong to the tech-stack task.
 - **Browser targets:** Aim for all modern browsers. Primary testing is Firefox desktop and Android; iOS/Safari is best-effort and not personally tested.
 - **Data:** No backend, accounts, or sync. All data stays on-device in `localStorage`, not IndexedDB; the data volume is small.
 
@@ -29,5 +47,15 @@ Favorite-drink imports must not overwrite the user's volume. Volume is a user-sp
 
 ## BAC calculation model
 
-Keep the legacy profile and calculation model (male/female, Widmark/Watson, imperial/metric, editable limit, age) unless current research supports a worthwhile change. Review this before porting the core logic.
+**Decision:** Keep the legacy profile and calculation model: male/female, Widmark/Watson, imperial/metric, editable limit, age, and fixed 0.015 BAC/hour decay.
+
+**Review outcome:** No post-legacy method is a clear enough general improvement to justify changing behavior in this rewrite. Total-body-water calculations are better supported than fixed volume-of-distribution estimates, and the app already offers Watson as an alternative to Widmark. Forrest, Seidl, Ulrich, and related equations are population-specific or incremental alternatives rather than a universal winner, and would add profile/UI complexity. The 0.015/hour elimination rate remains a reasonable population average for moderate drinkers, though individual rates vary widely.
+
+**Implications:** Port the existing formulas and constants with parity tests. Do not add absorption modeling, user-adjustable elimination, or uncertainty ranges in this rewrite. Results remain estimates, so keep the safety disclaimer and avoid presenting them as measurements. Any suspected implementation bug still follows the legacy-behavior-change rule above: confirm with the owner before fixing it.
+
+**References:**
+
+- Maskell et al. (2020), [Total body water is the preferred method...](https://pubmed.ncbi.nlm.nih.gov/33099270) — TBW reduced error versus volume-of-distribution; Watson and Forrest both performed well.
+- Maskell et al. (2019), [Evidence based survey of the distribution volume of ethanol](https://doi.org/10.1016/j.forsciint.2018.10.033) — Watson was best for men and Forrest for women in the studied cohort; no single equation dominated.
+- Jones (2010), [Evidence-based survey of the elimination rates of ethanol from blood](https://pubmed.ncbi.nlm.nih.gov/20304569) — 0.015/hour is a reasonable average for moderate drinkers, with substantial individual variation.
 

@@ -49,6 +49,7 @@ type Envelope = {
     limit: number;
     units: "imperial" | "metric";
     calc: "widmark" | "watson";
+    theme: "system" | "light" | "dark" | "mojo";
     historyMaxDays: number;
     historyMaxLength: number;
     alarms: boolean;
@@ -82,11 +83,11 @@ type FavoriteDrink = {
 };
 ```
 
-Defaults mirror `mojo/src/javascript/defaults.js`: `state` starts at zero BAC with an empty drink list and a freshly generated `lastUpdate`; prefs use the legacy defaults; favorites are the five generic drinks; `flags` starts empty. Default values and field validation rules are owned by the core BAC domain logic work; this spec owns their persisted shape and lifecycle.
+Defaults mirror `mojo/src/javascript/defaults.js`: `state` starts at zero BAC with an empty drink list and a freshly generated `lastUpdate`; prefs use the legacy defaults plus `theme: "system"`; favorites are the five generic drinks; `flags` starts empty. The normal prefs UI exposes `system`, `light`, and `dark`; `mojo` is reserved for the hidden easter egg. Default values and field validation rules are owned by the core BAC domain logic work; this spec owns their persisted shape and lifecycle.
 
 ## Dependencies
 
-- Tech stack decision for language and test runner.
+- Tech stack decisions in `decisions.md`: TypeScript and Vitest.
 - Core BAC domain logic (`spec-core-bac-domain-logic.md`, planned) for defaults and validation/normalization rules.
 - `decisions.md` platform/data decisions.
 
@@ -115,7 +116,7 @@ Defaults mirror `mojo/src/javascript/defaults.js`: `state` starts at zero BAC wi
 
 ## Verification
 
-- Run the unit test suite (command per the tech-stack decision) covering the cases above.
+- Run the Vitest unit suite covering the cases above.
 - In a browser: add drinks, change prefs and favorites, reload, and confirm the values; inspect `localStorage` and confirm the envelope shape and key.
 - Replace the stored value with invalid JSON and reload; confirm the overwrite-or-stop prompt appears before any write. Choose stop and confirm the bad value is untouched; repeat, choose overwrite, and confirm defaults are persisted and the app starts. After hydration, simulate a storage read/write failure and confirm the app re-saves the in-memory state.
 - Block storage or use a private window; confirm the app remains usable and reports that persistence is unavailable.

@@ -4,11 +4,11 @@ Rewrite the legacy webOS Mojo app in `mojo/` as a Progressive Web App in `app/`.
 
 ## Foundation
 
-- [ ] Define tech stack — Vue/npm/GitHub Pages baseline; language, build/dev tooling, test runner, lint/format, and PWA tooling.
-- [ ] Determine UXP — look and feel; evaluate Vue UI frameworks (e.g., Vuetify) vs. custom styling, and add the choice to the tech stack.
+- [x] Define tech stack — Vue 3/TypeScript/Vite/npm/GitHub Pages, Vue Router/Pinia, Vitest, ESLint/Prettier, and `vite-plugin-pwa`; recorded in `decisions.md`.
+- [x] Determine UXP — Vuetify 4/Material Design 3 with a mobile-first responsive layout; recorded in `decisions.md`.
 - [ ] Create skeleton project — `app/` with routing, PWA manifest/service worker, CI, test harness, and a deployable empty shell.
-- [ ] Review BAC estimation methods — check for post-legacy research or better methods; recommend keeping Widmark/Watson or changing before the core port.
-- [ ] Port core BAC domain logic — BAC math (Widmark/Watson unless the review changes them), decay, time-to-target, conversions, formatting, validation, defaults, plus the drink-state engine (recalculate/soberUp/history cleanup) currently embedded in `main-assistant.js` and `stage-assistant.js`; unit tests must match legacy behavior except for approved fixes.
+- [x] Review BAC estimation methods — keep Widmark/Watson and fixed 0.015/hour decay; rationale and references in `decisions.md`.
+- [ ] Port core BAC domain logic — BAC math (Widmark/Watson), decay, time-to-target, conversions, formatting, validation, defaults, plus the drink-state engine (recalculate/soberUp/history cleanup) currently embedded in `main-assistant.js` and `stage-assistant.js`; unit tests must match legacy behavior except for approved fixes.
 - [ ] Design data model and persistence — replace `Mojo.Depot` with `localStorage` for `state`, `prefs`, and `favDrinks`; define schema, migrations, and storage limits.
 - [x] Map webOS integrations to web APIs — decisions recorded in `decisions.md`: alarms/notifications included; file import/export via browser file input/save dialogs; first-launch flags via `localStorage`; email export and app-catalog links out of scope.
 
