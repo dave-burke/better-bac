@@ -48,6 +48,13 @@ Validator.prototype.validatePrefs = function(prefs){
 	if(prefs.weight > weightMax){
 		prefs.weight = weightMax;
 	}
+	var age = Number(prefs.age);
+	if(prefs.age === "" || !isFinite(age)){
+		Mojo.Controller.errorDialog("Age must be a number");
+		prefs.age = this.defaults.prefs.age;
+	}else{
+		prefs.age = Math.floor(age);
+	}
 	if(prefs.age < ageMin){
 		prefs.age = ageMin;
 	}

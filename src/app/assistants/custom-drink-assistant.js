@@ -116,6 +116,12 @@ CustomDrinkAssistant.prototype.setup = function() {
 			label : "Add Drink"
 		}
 	);
+
+	// Cancel is a dismissal action, not a destructive one.
+	this.controller.setupWidget("cancelButton", {}, {
+		label: "Cancel",
+		buttonClass: "secondary"
+	});
 	
 	this.appMenuAttr = {
 		omitDefaultItems: true
@@ -146,6 +152,9 @@ CustomDrinkAssistant.prototype.activate = function(templateDrink) {
 	
 	this.submitHandler = this.submit.bind(this);
 	Mojo.Event.listen(this.controller.get("submitButton"), Mojo.Event.tap, this.submitHandler);
+
+	this.cancelHandler = this.cancel.bind(this);
+	Mojo.Event.listen(this.controller.get("cancelButton"), Mojo.Event.tap, this.cancelHandler);
 	
 	if(this.newDrinkModel.name.length > 0){
 		Mojo.Log.info("Popped with template drink!");
@@ -208,6 +217,10 @@ CustomDrinkAssistant.prototype.submit = function(event){
 	Mojo.Controller.stageController.popScene(this.newDrinkModel);
 }
 
+CustomDrinkAssistant.prototype.cancel = function(event){
+	Mojo.Controller.stageController.popScene();
+}
+
 CustomDrinkAssistant.prototype.deactivate = function(event) {
 	Mojo.Log.info("Clearing new drink listeners");
 	//this.controller.stopListening(this.controller.sceneElement, Mojo.Event.keypress, this.updateDrinkInfoHandler);
@@ -216,6 +229,7 @@ CustomDrinkAssistant.prototype.deactivate = function(event) {
 	Mojo.Event.stopListening(this.controller.get("drinkUnitToggle"), Mojo.Event.propertyChange, this.changeUnitsHandler);
 	Mojo.Event.stopListening(this.controller.get("drinkTimePicker"), Mojo.Event.propertyChange, this.changeTimeHandler);
 	Mojo.Event.stopListening(this.controller.get("submitButton"), Mojo.Event.tap, this.submitHandler);
+	Mojo.Event.stopListening(this.controller.get("cancelButton"), Mojo.Event.tap, this.cancelHandler);
 }
 
 CustomDrinkAssistant.prototype.cleanup = function(event) {

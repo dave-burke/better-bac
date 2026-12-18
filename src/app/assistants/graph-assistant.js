@@ -35,6 +35,13 @@ GraphAssistant.prototype.setup = function() {
 	        value: "12h",
 	    }
 	);
+
+	this.cmdMenuModel = {
+		items: [
+			{label: "Back", command: "back-cmd"}
+		]
+	};
+	this.controller.setupWidget(Mojo.Menu.commandMenu, undefined, this.cmdMenuModel);
 	
 	this.controller.serviceRequest('palm://com.palm.systemservice', {
 	    method: 'time/getSystemTime',
@@ -54,6 +61,13 @@ GraphAssistant.prototype.setup = function() {
 	    ]
 	};
 	this.controller.setupWidget(Mojo.Menu.appMenu, this.appMenuAttr, this.appMenuModel);
+}
+
+GraphAssistant.prototype.handleCommand = function(event){
+	if(event.type === Mojo.Event.command && event.command === "back-cmd"){
+		this.controller.stageController.popScene();
+		event.stopPropagation();
+	}
 }
 
 GraphAssistant.prototype.activate = function(event){
@@ -97,14 +111,14 @@ GraphAssistant.prototype.printGraph = function(){
 GraphAssistant.prototype.changeGraphType = function(){
 	if(this.model.value == "all"){
 		Mojo.Log.info("Plotting all");
-		$.plot($("#placeholder"), [this.d], {
+		jQuery.plot(jQuery("#placeholder"), [this.d], {
 			xaxis: { mode: "time" },
 			lines: { show: true },
 			points: { show: true }
 		});
 	}else if(this.model.value == "24h"){
 		Mojo.Log.info("Plotting 24h");
-		$.plot($("#placeholder"), [this.d], {
+		jQuery.plot(jQuery("#placeholder"), [this.d], {
 			xaxis: {
 				mode: "time",
 				min: new Date().getTime() - 86400000 + this.offset,
@@ -114,7 +128,7 @@ GraphAssistant.prototype.changeGraphType = function(){
 		});
 	}else if(this.model.value == "12h"){
 		Mojo.Log.info("Plotting 12h");
-		$.plot($("#placeholder"), [this.d], {
+		jQuery.plot(jQuery("#placeholder"), [this.d], {
 			xaxis: {
 				mode: "time",
 				min: new Date().getTime() - 43200000 + this.offset,
