@@ -21,6 +21,6 @@ Cross-version plans and implementation decisions live in [`plan/`](plan/). The l
 The project's source code is licensed under the [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html):
 
 - Legacy webOS app: [`mojo/src/COPYING`](mojo/src/COPYING)
-- Progressive Web App: `app/LICENSE` (to be added with the application scaffold)
+- Progressive Web App: [`app/LICENSE`](app/LICENSE)
 
 The app icon/logo by Chelsea Riedy is not covered by the GPL. It remains licensed under the [Creative Commons Attribution-NonCommercial-ShareAlike 3.0 United States License](https://creativecommons.org/licenses/by-nc-sa/3.0/us/).
