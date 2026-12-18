@@ -23,7 +23,8 @@ Create a deployable empty PWA in `app/` with the agreed tooling, routing, UI bas
 - A source layout that keeps plain TypeScript domain code separate from Vue/Vuetify code.
 - Unit-test setup with jsdom and smoke tests, plus CI for lint, format check, type-check, tests, and build.
 - A GitHub Actions workflow that can publish `app/dist` to GitHub Pages.
-- Local development/build/test documentation.
+- A GPLv3 `app/LICENSE`.
+- A project-specific `app/README.md`, based on or replacing the default `create-vue` README, with local development/build/test documentation.
 
 ### Out of scope
 
@@ -51,7 +52,8 @@ Create a deployable empty PWA in `app/` with the agreed tooling, routing, UI bas
 - [ ] Configure Vitest with jsdom and Vue Test Utils. Add smoke tests that mount the app shell and resolve the placeholder/not-found routes.
 - [ ] Add a CI workflow on pushes and pull requests: `npm ci`, lint, format check, type-check, unit tests, and production build from `app/`.
 - [ ] Add a Pages deploy workflow that builds `app/` and publishes `app/dist` with the GitHub Pages actions. Support manual dispatch so the skeleton can be verified before merge; the final automatic release trigger belongs to the deployment spec.
-- [ ] Document local setup and commands in `app/README.md`, including the current Node LTS and the production base path.
+- [ ] Add the full GPLv3 license text as `app/LICENSE` and update the root README's license section to link to it.
+- [ ] Replace or customize the default `create-vue` `app/README.md` for Better BAC, documenting local setup and commands, the current Node LTS, and the production base path.
 
 ## Acceptance criteria
 
@@ -60,6 +62,7 @@ Create a deployable empty PWA in `app/` with the agreed tooling, routing, UI bas
 - [ ] The production build uses the `/better-bac/` base, and assets and hash routes work when loaded from the GitHub Pages project URL, including on reload.
 - [ ] The build emits a web manifest and service worker; after one successful load, the empty shell loads offline. No update prompt or installability work is required.
 - [ ] CI runs the checks above on pull requests, and the deploy workflow has successfully published the shell to GitHub Pages at least once.
+- [ ] `app/LICENSE` contains the full GPLv3 text, and `app/README.md` contains project-specific documentation rather than unmodified `create-vue` boilerplate.
 - [ ] `src/domain/` exists and contains no UI or storage dependencies; no domain, persistence, or page behavior is implemented.
 
 ## Verification
@@ -68,3 +71,4 @@ Create a deployable empty PWA in `app/` with the agreed tooling, routing, UI bas
 - In the browser: load the dev server, verify the placeholder and an unknown route, and emulate light/dark `prefers-color-scheme` to confirm the Vuetify baseline follows it.
 - In the built preview: inspect DevTools Application for the manifest and active service worker, then reload offline and confirm the shell still loads.
 - In GitHub Actions: confirm CI passes on a pull request, run the deploy workflow, and load the published Pages URL with a hard reload on a hash route.
+- Inspect `app/LICENSE` and `app/README.md` to confirm the GPLv3 text and project-specific documentation are present.
