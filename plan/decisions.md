@@ -20,7 +20,7 @@ The PWA will not import data from the legacy Mojo app. Users start fresh; there 
 - **App:** Vue 3, TypeScript, and Vite, using npm. Vue Router for navigation and Pinia for shared domain state.
 - **UI:** Vuetify 4 (see UXP below).
 - **PWA:** `vite-plugin-pwa` (Workbox-based) for the manifest and service worker.
-- **Testing:** Vitest, Vue Test Utils, and jsdom for unit/component tests. Add an end-to-end runner only when a spec needs one.
+- **Testing:** Vitest, Vue Testing Library (`@testing-library/vue`, built on Vue Test Utils), and jsdom for unit/component tests. Write user-centric tests that render components and interact through accessible roles, labels, text, and events rather than component internals or implementation details. Test plain TypeScript domain logic directly without a UI. Add an end-to-end runner only when a spec needs one.
 - **Lint/format:** ESLint and Prettier with the standard Vue and TypeScript configurations.
 - **Date/time:** Use the built-in [`Temporal`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal) API (`Temporal.Now`, `Temporal.Instant`, `Temporal.ZonedDateTime`) in app/domain code for current time, elapsed-time calculations, and formatting. Do not use `Date` in app code, add a Temporal polyfill, or add a separate date library. Persisted timestamps remain epoch milliseconds; convert to/from `Temporal.Instant` at the storage boundary.
 - **Runtime/deploy:** Current Node LTS for development; GitHub Actions builds and deploys to GitHub Pages.

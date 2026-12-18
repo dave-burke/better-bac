@@ -6,7 +6,7 @@ Create a deployable empty PWA in `app/` with the agreed tooling, routing, UI bas
 
 ## Context
 
-- `decisions.md` fixes the stack: Vue 3, TypeScript, Vite, npm, Vue Router, Pinia, Vuetify 4, `vite-plugin-pwa`, Vitest/Vue Test Utils/jsdom, ESLint/Prettier, and GitHub Actions deploying to GitHub Pages.
+- `decisions.md` fixes the stack: Vue 3, TypeScript, Vite, npm, Vue Router, Pinia, Vuetify 4, `vite-plugin-pwa`, Vitest/Vue Testing Library/jsdom, ESLint/Prettier, and GitHub Actions deploying to GitHub Pages.
 - The app is deployed on GitHub Pages under the `/better-bac/` base path, so production assets, routes, and PWA scope must work there.
 - `app/` does not exist yet. The legacy app in `mojo/` has no build step and is not a source of tooling conventions.
 - Only latest stable browsers are targeted. Temporal is Baseline 2026 and is used directly; do not add a Temporal polyfill or legacy-browser transpilation.
@@ -21,7 +21,7 @@ Create a deployable empty PWA in `app/` with the agreed tooling, routing, UI bas
 - A minimal app shell with a placeholder route and a not-found route.
 - `vite-plugin-pwa` manifest and service worker that precache the built app shell.
 - A source layout that keeps plain TypeScript domain code separate from Vue/Vuetify code.
-- Unit-test setup with jsdom and smoke tests, plus CI for lint, format check, type-check, tests, and build.
+- Unit-test setup with jsdom and user-centric smoke tests, plus CI for lint, format check, type-check, tests, and build.
 - A GitHub Actions workflow that can publish `app/dist` to GitHub Pages.
 - A GPLv3 `app/LICENSE`.
 - A project-specific `app/README.md`, based on or replacing the default `create-vue` README, with local development/build/test documentation.
@@ -49,7 +49,7 @@ Create a deployable empty PWA in `app/` with the agreed tooling, routing, UI bas
 - [ ] Configure Vue Router with hash history so GitHub Pages never needs SPA fallback rewrites. Add a placeholder `/` route and a catch-all not-found route; leave scene routes to their page specs.
 - [ ] Establish `src/domain/`, `src/stores/`, `src/views/`, `src/router/`, and `src/plugins/`. `src/domain/` starts empty and must remain free of Vue, Vuetify, Pinia, and browser-storage imports.
 - [ ] Add `vite-plugin-pwa` with a manifest (`name`, `short_name`, `description`, theme/background colors, `display: standalone`, and base-aware `start_url`/`scope`) and a generated service worker that precaches the built shell. Use simple placeholder icons and automatic update registration; defer update UX and final assets.
-- [ ] Configure Vitest with jsdom and Vue Test Utils. Add smoke tests that mount the app shell and resolve the placeholder/not-found routes.
+- [ ] Configure Vitest with jsdom and Vue Testing Library. Add smoke tests that render the app shell and exercise the placeholder/not-found routes through user-facing queries (roles and text), not component internals.
 - [ ] Add a CI workflow on pushes and pull requests: `npm ci`, lint, format check, type-check, unit tests, and production build from `app/`.
 - [ ] Add a Pages deploy workflow that builds `app/` and publishes `app/dist` with the GitHub Pages actions. Support manual dispatch so the skeleton can be verified before merge; the final automatic release trigger belongs to the deployment spec.
 - [ ] Add the full GPLv3 license text as `app/LICENSE` and update the root README's license section to link to it.

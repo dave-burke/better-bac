@@ -4,7 +4,7 @@ Rewrite the legacy webOS Mojo app in `mojo/` as a Progressive Web App in `app/`.
 
 ## Foundation
 
-- [x] Define tech stack — Vue 3/TypeScript/Vite/npm/GitHub Pages, Vue Router/Pinia, Vitest, ESLint/Prettier, and `vite-plugin-pwa`; recorded in `decisions.md`.
+- [x] Define tech stack — Vue 3/TypeScript/Vite/npm/GitHub Pages, Vue Router/Pinia, Vitest/Vue Testing Library, ESLint/Prettier, and `vite-plugin-pwa`; recorded in `decisions.md`.
 - [x] Determine UXP — Vuetify 4/Material Design 3 with a mobile-first responsive layout; recorded in `decisions.md`.
 - [ ] Create skeleton project — `app/` with routing, PWA manifest/service worker, CI, test harness, and a deployable empty shell.
 - [x] Review BAC estimation methods — keep Widmark/Watson and fixed 0.015/hour decay; rationale and references in `decisions.md`.
