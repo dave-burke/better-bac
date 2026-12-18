@@ -22,6 +22,7 @@ The PWA will not import data from the legacy Mojo app. Users start fresh; there 
 - **PWA:** `vite-plugin-pwa` (Workbox-based) for the manifest and service worker.
 - **Testing:** Vitest, Vue Test Utils, and jsdom for unit/component tests. Add an end-to-end runner only when a spec needs one.
 - **Lint/format:** ESLint and Prettier with the standard Vue and TypeScript configurations.
+- **Date/time:** Use the built-in [`Temporal`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal) API (`Temporal.Now`, `Temporal.Instant`, `Temporal.ZonedDateTime`) in app/domain code for current time, elapsed-time calculations, and formatting. Do not use `Date` in app code, add a Temporal polyfill, or add a separate date library. Persisted timestamps remain epoch milliseconds; convert to/from `Temporal.Instant` at the storage boundary.
 - **Runtime/deploy:** Current Node LTS for development; GitHub Actions builds and deploys to GitHub Pages.
 - **Structure:** Keep BAC/domain logic as plain TypeScript modules independent of Vue and Vuetify so it can be tested without a UI.
 
@@ -36,7 +37,7 @@ The PWA will not import data from the legacy Mojo app. Users start fresh; there 
 
 ## Platform and data
 
-- **Browser targets:** Aim for all modern browsers. Primary testing is Firefox desktop and Android; iOS/Safari is best-effort and not personally tested.
+- **Browser targets:** Latest stable modern browsers only; no legacy-browser support or compatibility polyfills. Temporal is Baseline 2026, so older browsers are explicitly out of scope. Primary testing is Firefox desktop and Android; iOS/Safari is best-effort and not personally tested.
 - **Data:** No backend, accounts, or sync. All data stays on-device in `localStorage`, not IndexedDB; the data volume is small.
 
 ## Legacy behavior changes

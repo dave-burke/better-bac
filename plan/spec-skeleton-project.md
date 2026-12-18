@@ -9,6 +9,7 @@ Create a deployable empty PWA in `app/` with the agreed tooling, routing, UI bas
 - `decisions.md` fixes the stack: Vue 3, TypeScript, Vite, npm, Vue Router, Pinia, Vuetify 4, `vite-plugin-pwa`, Vitest/Vue Test Utils/jsdom, ESLint/Prettier, and GitHub Actions deploying to GitHub Pages.
 - The app is deployed on GitHub Pages under the `/better-bac/` base path, so production assets, routes, and PWA scope must work there.
 - `app/` does not exist yet. The legacy app in `mojo/` has no build step and is not a source of tooling conventions.
+- Only latest stable browsers are targeted. Temporal is Baseline 2026 and is used directly; do not add a Temporal polyfill or legacy-browser transpilation.
 - PWA polish (final icons, update flow, installability, and offline behavior beyond the app shell) is a separate release-readiness task. The hidden `mojo` theme is also later work and must not drive the skeleton.
 
 ## Scope
@@ -41,6 +42,7 @@ Create a deployable empty PWA in `app/` with the agreed tooling, routing, UI bas
 ## Implementation plan
 
 - [ ] Scaffold `app/` with `create-vue`, selecting TypeScript, Router, Pinia, Vitest, ESLint, and Prettier; do not add an E2E runner.
+- [ ] Target native Temporal and latest-stable browsers; do not add a Temporal polyfill or legacy-browser build plugin.
 - [ ] Set the Vite production base to `/better-bac/` and make npm scripts for `dev`, `build`, `preview`, `test:unit`, `lint`, `format`, `format:check`, and `type-check`. CI lint/format commands must check rather than rewrite files.
 - [ ] Add Vuetify 4 with the MD3 baseline and `system`/`light`/`dark` themes. Build a minimal `v-app`/`v-main`/`router-view` shell and a placeholder home view; do not add a theme switcher or `mojo` theme.
 - [ ] Configure Vue Router with hash history so GitHub Pages never needs SPA fallback rewrites. Add a placeholder `/` route and a catch-all not-found route; leave scene routes to their page specs.

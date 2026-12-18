@@ -10,7 +10,7 @@ Port the legacy BAC calculations and drink-state engine into plain TypeScript mo
 - `decisions.md` keeps the legacy model: male/female, Widmark/Watson, imperial/metric, editable limit, age, and fixed 0.015 BAC/hour decay. Do not add absorption modeling, adjustable elimination, or uncertainty ranges.
 - `spec-data-model-persistence.md` owns the persisted envelope and the `Drink`, `Prefs`, and `FavoriteDrink` shapes. This spec owns their defaults and validation/normalization rules. The persistence layer must not import Vue or duplicate domain rules.
 - Legacy invariants: `state.drinks` is newest-first; `origBac`, `bac`, `bacWhenAdded`, and `time` are maintained together; mutations are followed by `recalculate()`; BAC never drops below zero.
-- Time-dependent code must be deterministic under test. Pass an injected `now`/clock rather than calling `Date.now()` throughout the engine.
+- Time-dependent code uses the built-in `Temporal` API and must be deterministic under test. Inject a clock returning `Temporal.Instant` (for example `Temporal.Now.instant()` in production) rather than calling `Date` or `Temporal.Now` throughout the engine. Convert persisted epoch milliseconds to/from `Temporal.Instant` at the storage boundary.
 - Do not add handling for negative elapsed time from a backward-moving system clock; preserve legacy behavior and avoid extra complexity for that scenario. The zero-BAC cleanup in high-level operations is intentional and owner-confirmed.
 
 ## Scope
@@ -52,12 +52,13 @@ These are intentional differences from legacy, approved by the owner:
 
 - [ ] Add `app/src/domain/` modules for types, clock, conversions, BAC math, defaults, validation, formatting, and the drink engine, with a small public `index.ts`. Keep them free of Vue, Vuetify, Pinia, DOM, storage, timers, and notifications.
 - [ ] Port `conversion-utils.js` exactly, including its one-decimal rounding and legacy constants.
-- [ ] Port `bac-utils.js` exactly: Widmark/Watson formulas, TBW, 0.015/hour decay, time-to-target, and four-decimal BAC rounding. Replace legacy implicit globals with locals; this must not change results.
-- [ ] Port `defaults.js`, adding `theme: "system"` to prefs and generating fresh timestamps through the injected clock. Keep the five generic favorite drinks and the optional `updated` field behavior.
+- [ ] Port `bac-utils.js` exactly: Widmark/Watson formulas, TBW, 0.015/hour decay, time-to-target, and four-decimal BAC rounding. Replace legacy implicit globals with locals; this must not change results. Use Temporal for elapsed-time calculations, passing milliseconds to the legacy formulas.
+- [ ] Port `defaults.js`, adding `theme: "system"` to prefs and generating fresh epoch-millisecond timestamps through the injected clock. Keep the five generic favorite drinks and the optional `updated` field behavior.
 - [ ] Port `validator.js` normalization for height, weight, age, and limit, and `main-assistant.js` drink validation. Return normalized values plus issues; leave dialogs and field display to the UI. Preserve legacy handling of raw form-like values where practical, including empty age.
 - [ ] Implement the drink engine: drink creation/BAC calculation, newest-first insertion, `recalculate`, `soberUp`, elapsed-time refresh, clear-all, and startup history cleanup with the legacy `historyMaxDays`/`historyMaxLength` boundary semantics.
 - [ ] Keep low-level `recalculate`/`soberUp` faithful to legacy. High-level operations (`addDrink`, `removeDrink`, `refresh`) should also perform the state portion of legacy `updateStatus`: when rounded BAC is zero, sober up 60 seconds and set BAC to zero. DOM updates and saves stay out.
 - [ ] Add pure helpers for history classification (`Out of your system` / `Being processed` / `In your system`), BAC-delta text, time-to-process text, and time-to-limit/time-to-zero values.
+- [ ] Port date/time formatting with Temporal: convert instants to the system zone and format from `ZonedDateTime` fields to preserve exact legacy `m/d`, `h:mm AM/PM`, and combined output, including the approved midnight fix. Avoid locale-dependent formatting and ICU whitespace differences.
 - [ ] Build parity fixtures from the legacy implementation for conversions, both calc methods, both unit systems, both genders, representative profile boundaries, formatting, validation, and multi-drink sequences covering insertion order, recalculation, decay, deletion, and history cleanup.
 - [ ] Add Vitest coverage for the fixtures and edge cases: no drinks, zero BAC, drinks reaching zero during decay, equal timestamps, and history limits of zero. Keep any approved behavior-change tests separate from parity tests.
 - [ ] Record any owner-approved intentional differences in this spec as they are decided.
@@ -65,10 +66,11 @@ These are intentional differences from legacy, approved by the owner:
 ## Acceptance criteria
 
 - [ ] Domain modules import and run without Vue, Vuetify, a DOM, storage, timers, or notification APIs.
+- [ ] Domain date/time code uses Temporal; no `Date` usage or Temporal polyfill is introduced.
 - [ ] Parity tests match legacy results for conversions, BAC increase/decay/time-to/rounding, defaults, validation/normalization, and formatting, except for the approved behavior changes listed above.
 - [ ] Multi-drink tests match legacy `recalculate`, `soberUp`, and history cleanup, including newest-first ordering, `origBac`/`bac`/`bacWhenAdded`/`time` consistency, and non-negative BAC.
 - [ ] High-level add/remove/refresh operations reproduce the legacy main-scene state, including the zero-BAC cleanup, without performing UI or persistence work.
-- [ ] All time-dependent functions accept an explicit time source and produce identical results for a fixed clock.
+- [ ] All time-dependent functions accept an injected `Temporal.Instant` clock and produce identical results for a fixed instant.
 - [ ] The Vitest suite passes locally and in CI.
 
 ## Verification

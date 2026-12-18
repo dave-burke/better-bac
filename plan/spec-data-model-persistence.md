@@ -31,7 +31,7 @@ Replace `Mojo.Depot` with a small, versioned on-device persistence layer for dri
 
 ## Schema
 
-All values must be plain JSON. Times are epoch milliseconds, not `Date` objects. Drinks remain newest-first, matching the legacy invariant.
+All values must be plain JSON. Times are epoch milliseconds, not `Date` or `Temporal` objects; runtime code uses `Temporal.Instant` and converts at the storage boundary. Drinks remain newest-first, matching the legacy invariant.
 
 ```ts
 type Envelope = {
@@ -87,7 +87,7 @@ Defaults mirror `mojo/src/javascript/defaults.js`: `state` starts at zero BAC wi
 
 ## Dependencies
 
-- Tech stack decisions in `decisions.md`: TypeScript and Vitest.
+- Tech stack decisions in `decisions.md`: TypeScript, Vitest, Temporal, and latest-stable-browser targeting.
 - Core BAC domain logic (`spec-core-bac-domain-logic.md`, planned) for defaults and validation/normalization rules.
 - `decisions.md` platform/data decisions.
 
