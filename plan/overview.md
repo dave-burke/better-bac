@@ -6,7 +6,7 @@ Rewrite the legacy webOS Mojo app in `mojo/` as a Progressive Web App in `app/`.
 
 - [x] Define tech stack — Vue 3/TypeScript/Vite/npm/GitHub Pages, Vue Router/Pinia, Vitest/Vue Testing Library, ESLint/Prettier, and `vite-plugin-pwa`; recorded in `decisions.md`.
 - [x] Determine UXP — Vuetify 4/Material Design 3 with a mobile-first responsive layout; recorded in `decisions.md`.
-- [ ] Create skeleton project — `app/` with routing, PWA manifest/service worker, CI, test harness, and a deployable empty shell.
+- [x] Create skeleton project — `app/` with routing, PWA manifest/service worker, CI, test harness, and a deployable empty shell.
 - [x] Review BAC estimation methods — keep Widmark/Watson and fixed 0.015/hour decay; rationale and references in `decisions.md`.
 - [ ] Port core BAC domain logic — BAC math (Widmark/Watson), decay, time-to-target, conversions, formatting, validation, defaults, plus the drink-state engine (recalculate/soberUp/history cleanup) currently embedded in `main-assistant.js` and `stage-assistant.js`; unit tests must match legacy behavior except for approved fixes.
 - [ ] Design data model and persistence — replace `Mojo.Depot` with `localStorage` for `state`, `prefs`, and `favDrinks`; define schema, migrations, and storage limits.

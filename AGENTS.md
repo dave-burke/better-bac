@@ -1,4 +1,4 @@
-# better-bac-mojo
+# better-bac
 
 This project rewrites the legacy webOS application in `mojo/` as a modern Progressive Web App. New application code belongs in `app/`.
 
