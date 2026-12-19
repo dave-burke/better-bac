@@ -1,6 +1,6 @@
 # better-bac
 
-This project rewrites the legacy webOS application in `mojo/` as a modern Progressive Web App. New application code belongs in `app/`.
+This project rewrites the legacy webOS application in `mojo/` as a modern Progressive Web App. New application code belongs in `app/`. App-specific conventions are in `app/AGENTS.md`.
 
 ## Planning
 
