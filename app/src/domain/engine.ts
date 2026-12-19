@@ -2,6 +2,8 @@ import { calcBacIncrease, calcBacDecrease, roundBac } from './bac'
 import { clockMillis, type Clock } from './clock'
 import type { BacState, Drink, DrinkDraft, Prefs } from './types'
 
+const MILLISECONDS_PER_DAY = 86_400_000
+
 /** Create a drink and calculate its BAC contribution from prefs. */
 export function createDrink(prefs: Prefs, draft: DrinkDraft, clock: Clock): Drink {
   const time = draft.time ?? clockMillis(clock)
@@ -134,7 +136,7 @@ export function updateStatus(state: BacState): void {
 
 /** Startup history cleanup. */
 export function cleanHistory(state: BacState, prefs: Prefs, clock: Clock): void {
-  const oldestHistoryTime = clockMillis(clock) - prefs.historyMaxDays * 86400000
+  const oldestHistoryTime = clockMillis(clock) - prefs.historyMaxDays * MILLISECONDS_PER_DAY
   let historyCount = 0
 
   for (let i = 0; i < state.drinks.length; i++) {
