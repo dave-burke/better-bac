@@ -344,6 +344,46 @@ describe('engine', () => {
     })
   })
 
+  describe('removeDrink', () => {
+    test('ignores invalid indices instead of removing a different drink', () => {
+      // given
+      const now = 1705320000000
+      const state: BacState = {
+        bac: 0.03,
+        lastUpdate: now,
+        drinks: [
+          {
+            name: 'Newest',
+            abv: 40,
+            vol: 1.5,
+            units: 'oz',
+            bac: 0.01,
+            origBac: 0.02,
+            bacWhenAdded: 0.02,
+            time: now - 1000,
+          },
+          {
+            name: 'Oldest',
+            abv: 5,
+            vol: 16,
+            units: 'oz',
+            bac: 0.02,
+            origBac: 0.03,
+            bacWhenAdded: 0,
+            time: now - 2000,
+          },
+        ],
+      }
+      const before = clone(state)
+
+      // when / then
+      for (const index of [-1, state.drinks.length, 1.5]) {
+        removeDrink(state, index, fixedClock(now))
+        expect(state).toEqual(before)
+      }
+    })
+  })
+
   describe('clearAll', () => {
     test('returns a fresh empty state with the current timestamp', () => {
       // given

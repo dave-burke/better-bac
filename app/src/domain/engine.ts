@@ -57,6 +57,9 @@ export function createAndAddDrink(
 
 /** High-level legacy handleDrinkDelete: splice, recalculate, updateStatus. */
 export function removeDrink(state: BacState, index: number, clock: Clock): void {
+  if (!Number.isInteger(index) || index < 0 || index >= state.drinks.length) {
+    return
+  }
   state.drinks.splice(index, 1)
   recalculate(state, clock)
   updateStatus(state)
