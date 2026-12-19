@@ -10,9 +10,9 @@ export interface Drink {
   abv: number
   vol: number
   units: DrinkUnits
-  bac: number
-  origBac: number
-  bacWhenAdded: number
+  bac: number // remaining BAC contribution after decay
+  origBac: number // original calculated BAC contribution
+  bacWhenAdded: number // total BAC already in the system when this drink was added
   time: number
 }
 
