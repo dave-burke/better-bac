@@ -155,6 +155,20 @@ export function normalizePrefs(
   return { values, issues }
 }
 
+/**
+ * Drink validation accepts numbers and numeric form strings, but not booleans
+ * or other coercible values.
+ */
+function drinkNumber(value: unknown): number {
+  if (typeof value === 'number') {
+    return value
+  }
+  if (typeof value === 'string') {
+    return Number(value)
+  }
+  return Number.NaN
+}
+
 function isValidUnits(units: unknown): units is DrinkUnits {
   return units === 'oz' || units === 'ml'
 }
@@ -179,12 +193,12 @@ export function validateDrink(input: unknown): DrinkValidationResult {
     issues.push({ field: 'name', code: 'required', message: 'Drink name was invalid' })
   }
 
-  const vol = legacyNumber(candidate.vol)
+  const vol = drinkNumber(candidate.vol)
   if (!candidate.vol || !Number.isFinite(vol) || vol <= 0) {
     issues.push({ field: 'vol', code: 'invalid', message: 'Drink volume was invalid' })
   }
 
-  const abv = legacyNumber(candidate.abv) / 100
+  const abv = drinkNumber(candidate.abv) / 100
   if (!abv || !Number.isFinite(abv) || abv <= 0 || abv >= 1) {
     issues.push({ field: 'abv', code: 'invalid', message: 'Drink abv was invalid' })
   }
@@ -207,7 +221,7 @@ export function validateDrink(input: unknown): DrinkValidationResult {
     issues,
     drink: {
       name: name as string,
-      abv: legacyNumber(candidate.abv),
+      abv: drinkNumber(candidate.abv),
       vol,
       units: candidate.units as DrinkUnits,
       ...(typeof time === 'number' && Number.isFinite(time) ? { time } : {}),

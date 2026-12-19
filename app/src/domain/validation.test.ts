@@ -134,6 +134,8 @@ describe('validation', () => {
         { ...validDrink, time: Infinity },
         { ...validDrink, time: -Infinity },
         { ...validDrink, time: '1234' },
+        { ...validDrink, vol: true },
+        { ...validDrink, abv: true },
       ]
 
       // when / then
