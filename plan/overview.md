@@ -34,6 +34,7 @@ Convert in this order so each stage is runnable and testable.
 ## Release readiness
 
 - [ ] Verify legacy parity — exercise recalculation, decay, history cleanup, and edge cases against the Mojo app; document intentional differences.
+- [ ] Remove the legacy-parity fixture — replace fixture-driven tests with standalone expected values, keep meaningful domain coverage, and delete `legacy-parity.json`.
 - [ ] PWA polish — icons, offline behavior, update flow, and installability.
 - [ ] Accessibility and responsive UI pass.
 - [ ] Deployment — GitHub Pages hosting, release process, and links/retirement plan for the legacy app.
