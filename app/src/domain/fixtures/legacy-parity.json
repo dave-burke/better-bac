@@ -3006,7 +3006,6 @@
             {
               "name": "history today",
               "bac": 0,
-              "origBur": 0.01,
               "origBac": 0.01,
               "bacWhenAdded": 0.02,
               "time": 1705319999000,
@@ -3057,7 +3056,6 @@
             {
               "name": "history today",
               "bac": 0,
-              "origBur": 0.01,
               "origBac": 0.01,
               "bacWhenAdded": 0.02,
               "time": 1705319999000,
