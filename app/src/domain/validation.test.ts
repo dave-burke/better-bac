@@ -42,7 +42,7 @@ describe('validation', () => {
       }
     })
 
-    test('defaults an empty or missing age like legacy', () => {
+    test('defaults an empty or missing age', () => {
       // given
       const defaults = createDefaultPrefs()
       const inputs: RawPrefs[] = [
@@ -103,7 +103,7 @@ describe('validation', () => {
       expect(result.drink).toEqual({ name: 'Beer', abv: 5, vol: 16, units: 'oz' })
     })
 
-    test('rejects null and undefined instead of accepting them like legacy', () => {
+    test('rejects null and undefined', () => {
       // given
       const inputs = [null, undefined]
 

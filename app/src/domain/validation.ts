@@ -31,10 +31,10 @@ const LIMIT_MIN = 0.0
 const LIMIT_MAX = 1.0
 
 /**
- * Reproduce the coercion of legacy form-like values (including empty strings
- * and null) closely enough to preserve their numeric meaning.
+ * Coerce a raw form or persisted value to a number. Unsupported types become
+ * NaN so the caller can decide whether the value is invalid.
  */
-function legacyNumber(value: unknown): number {
+function toNumber(value: unknown): number {
   if (typeof value === 'number') {
     return value
   }
@@ -44,12 +44,10 @@ function legacyNumber(value: unknown): number {
   if (value === null) {
     return 0
   }
-  if (typeof value === 'boolean') {
-    return value ? 1 : 0
-  }
   return Number.NaN
 }
 
+/** Coerce a form value to a number, default invalid values, and clamp to bounds. */
 function normalizeBounded(
   raw: unknown,
   defaultValue: number,
@@ -59,7 +57,7 @@ function normalizeBounded(
   label: string,
   issues: ValidationIssue[],
 ): number {
-  let value = legacyNumber(raw)
+  let value = toNumber(raw)
 
   if (Number.isNaN(value)) {
     issues.push({ field, code: 'not-a-number', message: `${label} must be a number` })
@@ -78,10 +76,7 @@ function normalizeBounded(
   return value
 }
 
-/**
- * Port of Validator.validatePrefs. Returns normalized numeric values plus
- * structured issues instead of showing Mojo dialogs.
- */
+/** Normalize profile values and return structured issues for invalid input. */
 export function normalizePrefs(
   raw: RawPrefs,
   defaults: Prefs = createDefaultPrefs(),
@@ -109,7 +104,7 @@ export function normalizePrefs(
 
   let age: number
   const rawAge = raw.age
-  const ageNumber = legacyNumber(rawAge)
+  const ageNumber = toNumber(rawAge)
   if (rawAge === '' || !Number.isFinite(ageNumber)) {
     issues.push({ field: 'age', code: 'not-a-number', message: 'Age must be a number' })
     age = defaults.age
@@ -155,28 +150,11 @@ export function normalizePrefs(
   return { values, issues }
 }
 
-/**
- * Drink validation accepts numbers and numeric form strings, but not booleans
- * or other coercible values.
- */
-function drinkNumber(value: unknown): number {
-  if (typeof value === 'number') {
-    return value
-  }
-  if (typeof value === 'string') {
-    return Number(value)
-  }
-  return Number.NaN
-}
-
 function isValidUnits(units: unknown): units is DrinkUnits {
   return units === 'oz' || units === 'ml'
 }
 
-/**
- * Port of MainAssistant.isValid with the owner-approved fix for null,
- * undefined, and malformed drinks (legacy accidentally accepted them).
- */
+/** Validate a drink and return its normalized values or structured issues. */
 export function validateDrink(input: unknown): DrinkValidationResult {
   const issues: ValidationIssue[] = []
 
@@ -193,12 +171,12 @@ export function validateDrink(input: unknown): DrinkValidationResult {
     issues.push({ field: 'name', code: 'required', message: 'Drink name was invalid' })
   }
 
-  const vol = drinkNumber(candidate.vol)
+  const vol = toNumber(candidate.vol)
   if (!candidate.vol || !Number.isFinite(vol) || vol <= 0) {
     issues.push({ field: 'vol', code: 'invalid', message: 'Drink volume was invalid' })
   }
 
-  const abv = drinkNumber(candidate.abv) / 100
+  const abv = toNumber(candidate.abv) / 100
   if (!abv || !Number.isFinite(abv) || abv <= 0 || abv >= 1) {
     issues.push({ field: 'abv', code: 'invalid', message: 'Drink abv was invalid' })
   }
@@ -221,7 +199,7 @@ export function validateDrink(input: unknown): DrinkValidationResult {
     issues,
     drink: {
       name: name as string,
-      abv: drinkNumber(candidate.abv),
+      abv: toNumber(candidate.abv),
       vol,
       units: candidate.units as DrinkUnits,
       ...(typeof time === 'number' && Number.isFinite(time) ? { time } : {}),

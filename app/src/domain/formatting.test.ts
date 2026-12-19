@@ -73,7 +73,7 @@ describe('formatting', () => {
   })
 
   describe('value formatting', () => {
-    test('formats names, ABV, volume, and BAC like legacy', () => {
+    test('formats names, ABV, volume, and BAC', () => {
       // given
       const entry = formattingCases.find(
         (item): item is ValueFormattingCase => 'formattedBac' in item,
