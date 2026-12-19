@@ -180,17 +180,22 @@ export function validateDrink(input: unknown): DrinkValidationResult {
   }
 
   const vol = legacyNumber(candidate.vol)
-  if (!candidate.vol || Number.isNaN(vol) || vol <= 0) {
+  if (!candidate.vol || !Number.isFinite(vol) || vol <= 0) {
     issues.push({ field: 'vol', code: 'invalid', message: 'Drink volume was invalid' })
   }
 
   const abv = legacyNumber(candidate.abv) / 100
-  if (!abv || Number.isNaN(abv) || abv <= 0 || abv >= 1) {
+  if (!abv || !Number.isFinite(abv) || abv <= 0 || abv >= 1) {
     issues.push({ field: 'abv', code: 'invalid', message: 'Drink abv was invalid' })
   }
 
   if (!isValidUnits(candidate.units)) {
     issues.push({ field: 'units', code: 'invalid', message: 'Drink units were invalid' })
+  }
+
+  const time = candidate.time
+  if (time !== undefined && (typeof time !== 'number' || !Number.isFinite(time))) {
+    issues.push({ field: 'time', code: 'invalid', message: 'Drink time was invalid' })
   }
 
   if (issues.length > 0) {
@@ -205,7 +210,7 @@ export function validateDrink(input: unknown): DrinkValidationResult {
       abv: legacyNumber(candidate.abv),
       vol,
       units: candidate.units as DrinkUnits,
-      ...(typeof candidate.time === 'number' ? { time: candidate.time } : {}),
+      ...(typeof time === 'number' && Number.isFinite(time) ? { time } : {}),
     },
   }
 }

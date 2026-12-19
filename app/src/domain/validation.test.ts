@@ -128,6 +128,12 @@ describe('validation', () => {
         { ...validDrink, abv: -5 },
         { ...validDrink, abv: 'abc' },
         { ...validDrink, units: 'cups' },
+        { ...validDrink, vol: Infinity },
+        { ...validDrink, vol: 'Infinity' },
+        { ...validDrink, time: Number.NaN },
+        { ...validDrink, time: Infinity },
+        { ...validDrink, time: -Infinity },
+        { ...validDrink, time: '1234' },
       ]
 
       // when / then
