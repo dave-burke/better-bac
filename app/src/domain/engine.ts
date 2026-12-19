@@ -1,6 +1,5 @@
 import { calcBacIncrease, calcBacDecrease, roundBac } from './bac'
 import { clockMillis, type Clock } from './clock'
-import { createDefaultState } from './defaults'
 import type { BacState, Drink, DrinkDraft, Prefs } from './types'
 
 /** Create a drink and calculate its BAC contribution from prefs. */
@@ -133,12 +132,7 @@ export function updateStatus(state: BacState): void {
   }
 }
 
-/** Clear-all: fresh zero state with a current timestamp. */
-export function clearAll(clock: Clock): BacState {
-  return createDefaultState(clock)
-}
-
-/** Startup history cleanup from StageAssistant.cleanHistory. */
+/** Startup history cleanup. */
 export function cleanHistory(state: BacState, prefs: Prefs, clock: Clock): void {
   const oldestHistoryTime = clockMillis(clock) - prefs.historyMaxDays * 86400000
   let historyCount = 0

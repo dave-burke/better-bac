@@ -5,7 +5,6 @@ import { createDefaultState } from './defaults'
 import {
   addDrink,
   cleanHistory,
-  clearAll,
   createAndAddDrink,
   createDrink,
   getTimeSinceLastUpdate,
@@ -57,7 +56,6 @@ const engineFixtures = legacy.engine as unknown as {
   sequence: SequenceFixture
   recalculate: RecalculateFixture
   cleanHistory: CleanHistoryCase[]
-  clearAll: { now: number; state: BacState }
 }
 
 describe('engine', () => {
@@ -424,19 +422,6 @@ describe('engine', () => {
         removeDrink(state, index, fixedClock(now))
         expect(state).toEqual(before)
       }
-    })
-  })
-
-  describe('clearAll', () => {
-    test('returns a fresh empty state with the current timestamp', () => {
-      // given
-      const fixture = engineFixtures.clearAll
-
-      // when
-      const state = clearAll(fixedClock(fixture.now))
-
-      // then
-      expect(state).toEqual(fixture.state)
     })
   })
 
