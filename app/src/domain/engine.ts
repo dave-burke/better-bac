@@ -1,3 +1,8 @@
+/**
+ * Drink-state engine. Creates and orders drinks, recalculates their BAC
+ * contributions, applies decay, and maintains drink history.
+ */
+
 import { calcBacIncrease, calcBacDecrease, roundBac } from './bac'
 import { clockMillis, type Clock } from './clock'
 import type { BacState, Drink, DrinkDraft, Prefs } from './types'

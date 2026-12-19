@@ -1,3 +1,8 @@
+/**
+ * BAC calculations: Widmark/Watson drink contributions, total body water,
+ * fixed-rate decay, time-to-target estimates, and BAC rounding.
+ */
+
 import { kgToLbs, lbsToKg, inToCm, mlToOz } from './conversions'
 import type { Drink, Gender, Prefs } from './types'
 

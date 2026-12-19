@@ -1,6 +1,12 @@
+/**
+ * History helpers for classifying drinks and formatting BAC-delta,
+ * time-to-process, time-to-limit, and time-to-zero values.
+ */
+
 import { calcTimeTo, roundBac } from './bac'
 import type { BacState, Drink, HistoryStatus, Prefs } from './types'
 
+/** Return the history divider label for a drink, based on its remaining BAC. */
 export function divideHistory(
   item: Pick<Drink, 'bac' | 'origBac'> | null | undefined,
 ): HistoryStatus | undefined {
