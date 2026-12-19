@@ -234,6 +234,49 @@ describe('engine', () => {
       expect(state).toEqual(fixture.afterSoberUp.state)
     })
 
+    test('recomputes stale per-drink BAC fields from origBac', () => {
+      // given
+      const now = 1705320000000
+      const state: BacState = {
+        bac: 99,
+        lastUpdate: now - 5000,
+        drinks: [
+          {
+            name: 'Newest',
+            abv: 40,
+            vol: 1.5,
+            units: 'oz',
+            bac: 0.001,
+            origBac: 0.02,
+            bacWhenAdded: 5,
+            time: now - 1000,
+          },
+          {
+            name: 'Oldest',
+            abv: 5,
+            vol: 16,
+            units: 'oz',
+            bac: 0.001,
+            origBac: 0.03,
+            bacWhenAdded: 7,
+            time: now - 2000,
+          },
+        ],
+      }
+
+      // when
+      recalculate(state, fixedClock(now))
+
+      // then
+      const decay = 0.015 * (1000 / 3600000)
+      expect(state.drinks[0]!.bac).toBe(0.02)
+      expect(state.drinks[0]!.bacWhenAdded).toBeCloseTo(0.03 - decay, 12)
+      expect(state.drinks[1]!.bac).toBeCloseTo(0.03 - 2 * decay, 12)
+      expect(state.drinks[1]!.bacWhenAdded).toBe(0)
+      expect(state.bac).toBeCloseTo(0.05 - 2 * decay, 12)
+      expect(state.lastUpdate).toBe(now)
+    })
+
     test('handles an empty state', () => {
       // given
       const now = 1705320000000
