@@ -139,8 +139,12 @@ export function updateStatus(state: BacState): void {
   }
 }
 
-/** Startup history cleanup. */
-export function cleanHistory(state: BacState, prefs: Prefs, clock: Clock): void {
+/** Find the first expired or excess history item, or -1 when nothing needs pruning. */
+export function findHistoryCleanPoint(
+  state: Pick<BacState, 'drinks'>,
+  prefs: Pick<Prefs, 'historyMaxDays' | 'historyMaxLength'>,
+  clock: Clock,
+): number {
   const oldestHistoryTime = clockMillis(clock) - prefs.historyMaxDays * MILLISECONDS_PER_DAY
   let historyCount = 0
 
@@ -148,17 +152,21 @@ export function cleanHistory(state: BacState, prefs: Prefs, clock: Clock): void 
     const drink = state.drinks[i]!
     if (drink.bac > 0) {
       continue // current drink
-    } else if (historyCount >= prefs.historyMaxLength) {
-      // Too many history items
-      cleanHistoryAt(state, i)
-      break
-    } else if (drink.time < oldestHistoryTime) {
-      // History items too old
-      cleanHistoryAt(state, i)
-      break
-    } else {
-      historyCount++
     }
+    if (historyCount >= prefs.historyMaxLength || drink.time < oldestHistoryTime) {
+      return i
+    }
+    historyCount++
+  }
+
+  return -1
+}
+
+/** Startup history cleanup. */
+export function cleanHistory(state: BacState, prefs: Prefs, clock: Clock): void {
+  const cleanPoint = findHistoryCleanPoint(state, prefs, clock)
+  if (cleanPoint !== -1) {
+    cleanHistoryAt(state, cleanPoint)
   }
 }
 
