@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 
+import { calcBacIncrease } from './bac'
 import type { Clock } from './clock'
-import { createDefaultState } from './defaults'
+import { createDefaultPrefs, createDefaultState } from './defaults'
 import {
   addDrink,
   cleanHistory,
@@ -9,6 +10,7 @@ import {
   createDrink,
   getTimeSinceLastUpdate,
   recalculate,
+  recalculateForPrefs,
   refresh,
   removeDrink,
   soberUp,
@@ -436,6 +438,68 @@ describe('engine', () => {
         cleanHistory(state, prefs, fixedClock(now))
         expect(state).toEqual(after)
       }
+    })
+  })
+
+  describe('recalculateForPrefs', () => {
+    const now = 1_705_320_000_000
+
+    function buildState(prefs: Prefs): BacState {
+      const state = createDefaultState(fixedClock(now))
+      createAndAddDrink(
+        state,
+        prefs,
+        { name: 'Beer', abv: 5, vol: 16, units: 'oz', time: now - 2 * 3_600_000 },
+        fixedClock(now),
+      )
+      createAndAddDrink(
+        state,
+        prefs,
+        { name: 'Wine', abv: 12, vol: 5, units: 'oz', time: now - 1_800_000 },
+        fixedClock(now),
+      )
+      return state
+    }
+
+    test('recomputes origBac, per-drink BAC, and total BAC after profile changes', () => {
+      // given
+      const basePrefs: Prefs = { ...createDefaultPrefs(), calc: 'watson' }
+      const changes: Array<Partial<Prefs>> = [
+        { gender: 'f' },
+        { weight: 220 },
+        { height: 180 },
+        { age: 50 },
+        { units: 'metric' },
+        { calc: 'widmark' },
+      ]
+
+      for (const change of changes) {
+        const state = buildState(basePrefs)
+        const changedPrefs = { ...basePrefs, ...change }
+
+        // when
+        recalculateForPrefs(state, changedPrefs, fixedClock(now))
+
+        // then
+        const expected = buildState(basePrefs)
+        for (const drink of expected.drinks) {
+          drink.origBac = calcBacIncrease(changedPrefs, drink)
+        }
+        recalculate(expected, fixedClock(now))
+        updateStatus(expected)
+        expect(state).toEqual(expected)
+      }
+    })
+
+    test('leaves no stale BAC when the drink list is empty', () => {
+      // given
+      const state: BacState = { bac: 0.2, lastUpdate: now - 1000, drinks: [] }
+
+      // when
+      recalculateForPrefs(state, createDefaultPrefs(), fixedClock(now))
+
+      // then
+      expect(state).toEqual({ bac: 0, lastUpdate: now, drinks: [] })
     })
   })
 })

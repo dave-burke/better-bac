@@ -1,9 +1,16 @@
 import { describe, expect, test } from 'vitest'
 
+import { cmToIn, inToCm, kgToLbs, lbsToKg } from './conversions'
 import { createDefaultPrefs } from './defaults'
 import legacy from './fixtures/legacy-parity.json'
 import type { RawPrefs } from './types'
-import { normalizePrefs, validateDrink } from './validation'
+import {
+  convertPrefsUnits,
+  normalizePrefs,
+  validateDrink,
+  validatePrefsField,
+  type PrefsNumericField,
+} from './validation'
 
 type ValidationCase = {
   input: Record<string, unknown>
@@ -160,6 +167,200 @@ describe('validation', () => {
         units: 'ml',
         time: 1234,
       })
+    })
+  })
+
+  describe('validatePrefsField', () => {
+    test('accepts valid values at their bounds', () => {
+      // given
+      const cases: Array<[PrefsNumericField, unknown]> = [
+        ['height', '1'],
+        ['height', 300],
+        ['weight', '1'],
+        ['weight', 1000],
+        ['age', '1'],
+        ['age', 120],
+        ['limit', '0'],
+        ['limit', 1],
+        ['historyMaxDays', 1],
+        ['historyMaxDays', 31],
+        ['historyMaxLength', 0],
+        ['historyMaxLength', 100],
+      ]
+
+      // when / then
+      for (const [field, value] of cases) {
+        const result = validatePrefsField(field, value)
+        expect(result).toMatchObject({ valid: true, value: Number(value) })
+      }
+    })
+
+    test('rejects empty, whitespace, unsupported, and non-numeric values', () => {
+      // given
+      const values = ['', '   ', undefined, null, true, {}, 'abc', Number.NaN, Infinity]
+
+      // when / then
+      for (const field of [
+        'height',
+        'weight',
+        'age',
+        'limit',
+        'historyMaxDays',
+        'historyMaxLength',
+      ] as const) {
+        for (const value of values) {
+          const result = validatePrefsField(field, value)
+          expect(result).toMatchObject({ valid: false, issue: { code: 'not-a-number' } })
+        }
+      }
+    })
+
+    test('rejects non-integer values for integer fields only', () => {
+      // given
+      const integerFields = ['age', 'historyMaxDays', 'historyMaxLength'] as const
+
+      // when / then
+      for (const field of integerFields) {
+        const result = validatePrefsField(field, '2.5')
+        expect(result).toMatchObject({ valid: false, issue: { code: 'invalid' } })
+      }
+
+      expect(validatePrefsField('height', '70.5').valid).toBe(true)
+      expect(validatePrefsField('weight', '70.5').valid).toBe(true)
+      expect(validatePrefsField('limit', '0.05').valid).toBe(true)
+    })
+
+    test('rejects values outside each field range', () => {
+      // given
+      const cases: Array<[PrefsNumericField, unknown, string]> = [
+        ['height', 0.9, 'below-minimum'],
+        ['height', 300.1, 'above-maximum'],
+        ['weight', 0, 'below-minimum'],
+        ['weight', 1001, 'above-maximum'],
+        ['age', 0, 'below-minimum'],
+        ['age', 121, 'above-maximum'],
+        ['limit', -0.01, 'below-minimum'],
+        ['limit', 1.01, 'above-maximum'],
+        ['historyMaxDays', 0, 'below-minimum'],
+        ['historyMaxDays', 32, 'above-maximum'],
+        ['historyMaxLength', -1, 'below-minimum'],
+        ['historyMaxLength', 101, 'above-maximum'],
+      ]
+
+      // when / then
+      for (const [field, value, code] of cases) {
+        const result = validatePrefsField(field, value)
+        expect(result).toMatchObject({ valid: false, issue: { code } })
+      }
+    })
+  })
+
+  describe('convertPrefsUnits', () => {
+    test('converts imperial height and weight to metric with rounding', () => {
+      // given
+      const prefs = { units: 'imperial' as const, height: 68, weight: 180 }
+
+      // when
+      const result = convertPrefsUnits(prefs, 'metric')
+
+      // then
+      expect(result).toEqual({
+        units: 'metric',
+        height: inToCm(68),
+        weight: lbsToKg(180),
+      })
+    })
+
+    test('converts metric height and weight to imperial with rounding', () => {
+      // given
+      const prefs = { units: 'metric' as const, height: 172.7, weight: 81.6 }
+
+      // when
+      const result = convertPrefsUnits(prefs, 'imperial')
+
+      // then
+      expect(result).toEqual({
+        units: 'imperial',
+        height: cmToIn(172.7),
+        weight: kgToLbs(81.6),
+      })
+    })
+
+    test('uses valid raw field values and falls back to stored values for invalid ones', () => {
+      // given
+      const prefs = { units: 'imperial' as const, height: 68, weight: 180 }
+
+      // when
+      const result = convertPrefsUnits(prefs, 'metric', {
+        height: '70',
+        weight: 'not-a-number',
+      })
+
+      // then
+      expect(result.height).toBe(inToCm(70))
+      expect(result.weight).toBe(lbsToKg(180))
+    })
+
+    test('clamps converted values to the profile bounds', () => {
+      // given
+      const imperial = { units: 'imperial' as const, height: 300, weight: 1000 }
+      const metric = { units: 'metric' as const, height: 300, weight: 1000 }
+
+      // when
+      const toMetric = convertPrefsUnits(imperial, 'metric')
+      const toImperial = convertPrefsUnits(metric, 'imperial')
+
+      // then
+      expect(toMetric.height).toBe(300)
+      expect(toImperial.weight).toBe(1000)
+    })
+
+    test('keeps values unchanged when the unit system is already selected', () => {
+      // given
+      const prefs = { units: 'imperial' as const, height: 68, weight: 180 }
+
+      // when
+      const result = convertPrefsUnits(prefs, 'imperial', { height: '70', weight: '' })
+
+      // then
+      expect(result).toEqual({ units: 'imperial', height: 70, weight: 180 })
+    })
+  })
+
+  describe('normalizePrefs history bounds', () => {
+    test('clamps history limits and defaults invalid values', () => {
+      // given
+      const defaults = createDefaultPrefs()
+      const raw: RawPrefs = {
+        ...defaults,
+        historyMaxDays: 0,
+        historyMaxLength: 101,
+      }
+
+      // when
+      const result = normalizePrefs(raw, defaults)
+
+      // then
+      expect(result.values.historyMaxDays).toBe(1)
+      expect(result.values.historyMaxLength).toBe(100)
+      expect(result.issues.map((issue) => issue.field)).toEqual(
+        expect.arrayContaining(['historyMaxDays', 'historyMaxLength']),
+      )
+    })
+
+    test('floors fractional history limits', () => {
+      // given
+      const defaults = createDefaultPrefs()
+
+      // when
+      const result = normalizePrefs(
+        { ...defaults, historyMaxDays: 7.9, historyMaxLength: 30.9 },
+        defaults,
+      )
+
+      // then
+      expect(result.values.historyMaxDays).toBe(7)
+      expect(result.values.historyMaxLength).toBe(30)
     })
   })
 })
