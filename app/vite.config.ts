@@ -57,6 +57,7 @@ export default defineConfig(({ mode }) => {
               },
               workbox: {
                 globPatterns: ['**/*.{js,css,html,woff2}'],
+                importScripts: ['sw-notifications.js'],
               },
             }),
           ]
