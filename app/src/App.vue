@@ -20,6 +20,7 @@ useThemeSync()
 const isReady = computed(() => persistence.startupState === 'ready')
 const isMainRoute = computed(() => route.name === 'home')
 const isPrefsRoute = computed(() => route.name === 'prefs')
+const isAboutRoute = computed(() => route.name === 'about')
 const hasDrinks = computed(() => domain.state.drinks.length > 0)
 
 // Views register their own actions here so dialog state stays with the view
@@ -89,7 +90,13 @@ function clearDrinks() {
               @click="item.onSelect"
             />
             <v-list-item role="menuitem" title="Help" disabled aria-disabled="true" />
-            <v-list-item role="menuitem" title="About" disabled aria-disabled="true" />
+            <v-list-item
+              role="menuitem"
+              title="About"
+              :disabled="isAboutRoute"
+              :aria-disabled="isAboutRoute"
+              @click="router.push({ name: 'about' })"
+            />
           </v-list>
         </v-menu>
       </template>

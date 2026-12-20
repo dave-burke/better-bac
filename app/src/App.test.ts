@@ -82,7 +82,38 @@ describe('App', () => {
       'true',
     )
     expect(screen.getByRole('menuitem', { name: 'Help' })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('menuitem', { name: 'About' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: 'About' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    )
+  })
+
+  test('opens About from the app menu, disables About while there, and returns with Back', async () => {
+    // given
+    const { user } = await setup({ initialRoute: '/' })
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'About' }))
+
+    // then
+    expect(await screen.findByRole('heading', { name: 'About Better BAC' })).toBeInTheDocument()
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+
+    // then
+    expect(await screen.findByRole('menuitem', { name: 'About' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+
+    // when
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    // then
+    expect(await screen.findByText('Current Status (Estimated)')).toBeInTheDocument()
   })
 
   test('opens the graph from the main navigation and returns with Back', async () => {
