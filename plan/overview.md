@@ -36,7 +36,6 @@ Convert in this order so each stage is runnable and testable.
 - [ ] Convert about scene.
 - [ ] Convert help scene — links to the user manual and changelog; no support email.
 - [ ] Convert user manual — table of contents, entry template, and all manual entries.
-- [ ] Convert changelog scene.
 - [ ] Implement alarms and notifications — best-effort scheduling with web notification APIs; notification taps open the main scene (no separate dashboard).
 
 ## Release readiness
