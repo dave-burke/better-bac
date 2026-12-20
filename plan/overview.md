@@ -32,7 +32,7 @@ Convert in this order so each stage is runnable and testable.
 
 ## Secondary pages
 
-- [ ] Convert first-time scene — one-time safety disclaimer/onboarding.
+- [x] Convert first-time scene — one-time safety disclaimer/onboarding.
 - [x] Convert about scene.
 - [x] Convert user manual — wire the Help menu item directly to the user manual (table of contents, entry template, and all manual entries; no support email or separate help hub).
 - [ ] Implement alarms and notifications — best-effort scheduling with web notification APIs; notification taps open the main scene (no separate dashboard).
