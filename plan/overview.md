@@ -9,7 +9,7 @@ Rewrite the legacy webOS Mojo app in `mojo/` as a Progressive Web App in `app/`.
 - [x] Create skeleton project — `app/` with routing, PWA manifest/service worker, CI, test harness, and a deployable empty shell.
 - [x] Review BAC estimation methods — keep Widmark/Watson and fixed 0.015/hour decay; rationale and references in `decisions.md`.
 - [x] Port core BAC domain logic — BAC math (Widmark/Watson), decay, time-to-target, conversions, formatting, validation, defaults, plus the drink-state engine (recalculate/soberUp/history cleanup) currently embedded in `main-assistant.js` and `stage-assistant.js`; unit tests must match legacy behavior except for approved fixes.
-- [ ] Design data model and persistence — replace `Mojo.Depot` with `localStorage` for `state`, `prefs`, and `favDrinks`; define schema, migrations, and storage limits.
+- [x] Design data model and persistence — replace `Mojo.Depot` with `localStorage` for `state`, `prefs`, and `favDrinks`; define schema, migrations, and storage limits.
 - [x] Map webOS integrations to web APIs — decisions recorded in `decisions.md`: alarms/notifications included; file import/export via browser file input/save dialogs; first-launch flags via `localStorage`; email export and app-catalog links out of scope.
 
 ## Core pages
