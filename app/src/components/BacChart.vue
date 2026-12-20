@@ -35,13 +35,11 @@ const props = withDefaults(
     domainStart: number
     domainEnd: number
     yMax: number
-    curveType?: CurveType
     timeZone?: string
   }>(),
   {
     projectionPoints: () => [],
     limit: 0,
-    curveType: CurveType.MonotoneX,
     timeZone: () => systemTimeZone(),
   },
 )
@@ -168,21 +166,26 @@ function tooltipTemplate(point: BacChartPoint | undefined): HTMLElement {
 <template>
   <VisXYContainer
     class="bac-chart"
-    :data="history"
     :height="chartHeight"
     :x-domain="[domainStart, domainEnd]"
     :y-domain="[0, yMax]"
     :style="chartThemeStyles"
     :duration="0"
-    :data-curve-type="curveType"
     :data-current-bac="currentBacLabel"
     :data-domain-start="domainStart"
     :data-domain-end="domainEnd"
     :data-projection-count="projectionPoints.length"
     aria-label="Estimated BAC over time chart"
   >
-    <VisArea :x="x" :y="y" :curve-type="curveType" :color="AREA_COLOR" />
-    <VisLine :x="x" :y="y" :curve-type="curveType" :color="PRIMARY_COLOR" :line-width="2" />
+    <VisArea :data="history" :x="x" :y="y" :curve-type="CurveType.Linear" :color="AREA_COLOR" />
+    <VisLine
+      :data="history"
+      :x="x"
+      :y="y"
+      :curve-type="CurveType.Linear"
+      :color="PRIMARY_COLOR"
+      :line-width="2"
+    />
 
     <VisLine
       v-if="limit > 0"

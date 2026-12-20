@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { CurveType } from '@unovis/ts/types/curve'
 
 import BacChart from '../components/BacChart.vue'
 import { useBacRefresh } from '../composables/useBacRefresh'
@@ -14,7 +13,6 @@ const route = useRoute()
 const router = useRouter()
 
 const range = ref<GraphRange>('12h')
-const smoothCurve = ref(true)
 const projectToZero = ref(true)
 const timeZone = systemTimeZone()
 
@@ -28,7 +26,6 @@ const series = computed(() =>
 
 const hasDrinks = computed(() => domain.state.drinks.length > 0)
 const showChart = computed(() => hasDrinks.value && series.value.hasDrinksInRange)
-const curveType = computed(() => (smoothCurve.value ? CurveType.MonotoneX : CurveType.Linear))
 
 const peakBac = computed(() => {
   let peak = 0
@@ -73,7 +70,6 @@ function goBack() {
             :domain-start="series.domainStart"
             :domain-end="series.domainEnd"
             :y-max="yMax"
-            :curve-type="curveType"
             :time-zone="timeZone"
           />
         </div>
@@ -107,23 +103,15 @@ function goBack() {
             <v-btn value="all">All</v-btn>
           </v-btn-toggle>
 
-          <div class="d-flex flex-wrap ga-4">
-            <v-switch
-              v-model="smoothCurve"
-              label="Smooth curve"
-              color="primary"
-              density="compact"
-              hide-details
-            />
-            <v-switch
-              v-if="domain.state.bac > 0"
-              v-model="projectToZero"
-              label="Project to zero"
-              color="primary"
-              density="compact"
-              hide-details
-            />
-          </div>
+          <v-switch
+            v-if="domain.state.bac > 0"
+            v-model="projectToZero"
+            label="Project to zero"
+            color="primary"
+            density="compact"
+            hide-details
+            class="align-self-start"
+          />
         </div>
       </v-card-text>
     </v-card>

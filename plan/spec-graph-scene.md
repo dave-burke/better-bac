@@ -2,7 +2,7 @@
 
 ## Intent
 
-Build the BAC-over-time Graph screen so users can visualize their estimated BAC history across `12h`, `24h`, and `All` time windows with smooth curves, a BAC limit reference line, a dotted future projection to limit and zero, interactive point inspection, live 30-second updates, responsive mobile-first sizing, and automatic alignment with Vuetify's `system`, `light`, `dark`, and future `mojo` themes—replacing the legacy jQuery/Flot chart with a modern Vue 3 charting library.
+Build the BAC-over-time Graph screen so users can visualize their estimated BAC history across `12h`, `24h`, and `All` time windows with straight-line segments, a BAC limit reference line, a dotted future projection to limit and zero, interactive point inspection, live 30-second updates, responsive mobile-first sizing, and automatic alignment with Vuetify's `system`, `light`, `dark`, and future `mojo` themes—replacing the legacy jQuery/Flot chart with a modern Vue 3 charting library.
 
 ## Context
 
@@ -22,7 +22,7 @@ Build the BAC-over-time Graph screen so users can visualize their estimated BAC 
   - Do not add absorption modeling; keep the graph framed as an estimate representing the app's simplified model.
   - Charting library selected for this spec: **Unovis** (`@unovis/vue` + `@unovis/ts`, Apache-2.0) — SVG rendering with native CSS-variable theming (`--v-theme-*`), first-class Vue 3 + TypeScript components, built-in `d3-shape` curve types (`CurveType.MonotoneX`, `Linear`, `Natural`, `Basis`, etc.) for curve experimentation, and numeric X-axis formatting compatible with `Temporal`.
 - Owner-confirmed behavior updates for this screen:
-  - Use **Unovis** with a toggleable **Smooth curve** option (`CurveType.MonotoneX` when enabled, preventing curve overshoot above peaks or below `0.00`, and `CurveType.Linear` straight lines when disabled).
+  - Use **Unovis** with straight `CurveType.Linear` segments. No curve-smoothing option; straight lines avoid overshoot above peaks or below `0.00`.
   - Add a subtle dashed horizontal reference line at `prefs.limit` when `prefs.limit > 0`.
   - Add a toggleable dotted future projection line from `(now, state.bac)` through the projected limit crossing (when above `prefs.limit`) to projected `0.00` when `state.bac > 0`.
   - Reuse `useBacRefresh` so the graph catches up on mount and updates every 30 seconds while visible (matching the main scene).
@@ -49,14 +49,13 @@ Build the BAC-over-time Graph screen so users can visualize their estimated BAC 
   - Pure Y-axis upper bound helper providing clean headroom above the visible peak BAC (and `prefs.limit` when relevant) with a sensible minimum scale.
 - **BAC chart component (`BacChart.vue`):**
   - Renders the BAC-over-time line and subtle area fill using Unovis (`VisXYContainer`, `VisLine`, `VisArea`, `VisScatter`, `VisAxis`, `VisCrosshair`, `VisTooltip`) inside a responsive container.
-  - Accepts a `curveType` prop (`CurveType.MonotoneX` for smooth non-overshooting curves or `CurveType.Linear` for straight lines; also easy to test other `CurveType` values during development).
+  - Uses straight `CurveType.Linear` segments for BAC history.
   - Displays a subtle dashed horizontal reference line at `prefs.limit` when `prefs.limit > 0` (using theme semantic warning/error styling).
   - Displays the dotted future projection line (straight linear decay from `now` through the limit crossing to `0.00`) when `projectionPoints` are present, visually distinct from recorded history.
   - Interactive hover/touch crosshair and tooltip displaying formatted local time, estimated BAC (`formatBac`), and point context (drink name, "Current", "Projected limit", or "Projected sober").
   - Styled via Vuetify CSS custom properties (`--v-theme-primary`, `--v-theme-on-surface`, `--v-theme-surface`, `--v-theme-error`/`--v-theme-warning`) so `system`, `light`, `dark`, and future `mojo` themes apply automatically without chart re-initialization.
 - **Controls and empty states in `GraphView.vue`:**
   - Mandatory segmented `v-btn-toggle` for **12 Hours** (`12h`, default), **24 Hours** (`24h`), and **All** (`all`).
-  - Compact **Smooth curve** toggle (defaulting on, switching between `CurveType.MonotoneX` and `CurveType.Linear` straight lines).
   - Compact **Project to zero** toggle (visible/enabled when `state.bac > 0`, defaulting on) to show or hide the dotted future projection line.
   - Clear estimate note ("Estimated BAC over time — simplified linear-decay model") so results are not presented as measurements.
   - Helpful empty states:
@@ -87,12 +86,11 @@ Build the BAC-over-time Graph screen so users can visualize their estimated BAC 
   - Y-axis upper bound helper ensuring clean headroom above the visible peak BAC and limit line.
 - [ ] Build `BacChart.vue` wrapping Unovis (`VisXYContainer`, `VisLine`, `VisArea`, `VisScatter`, `VisAxis`, `VisCrosshair`, `VisTooltip`):
   - Bind Unovis CSS custom properties to Vuetify `--v-theme-*` tokens for automatic `light`/`dark`/`system`/`mojo` theming.
-  - Accept a `curveType` prop (`CurveType.MonotoneX` vs `CurveType.Linear`).
   - Render the dashed `prefs.limit` horizontal reference line when `prefs.limit > 0`.
   - Render the dotted linear projection line (and limit/zero markers) when `projectionPoints` are present.
   - Wire touch/hover tooltips showing formatted timestamp, BAC, and point label (drink name, current, projected limit, projected sober).
 - [ ] Build `GraphView.vue`:
-  - Responsive `v-card` layout hosting `BacChart` (or empty state), estimate caption, mandatory `v-btn-toggle` (`12 Hours` / `24 Hours` / `All`, defaulting to `12h`), compact **Smooth curve** toggle (defaulting on), and compact **Project to zero** toggle when `state.bac > 0`.
+  - Responsive `v-card` layout hosting `BacChart` (or empty state), estimate caption, mandatory `v-btn-toggle` (`12 Hours` / `24 Hours` / `All`, defaulting to `12h`), and compact **Project to zero** toggle when `state.bac > 0`.
   - Invoke `useBacRefresh` for mount catch-up and active 30-second refresh.
   - Own `v-bottom-navigation` with **Back** action.
 - [ ] Register `/graph` (`name: 'graph'`) in `app/src/router/index.ts` and enable `MainView.vue`'s bottom-navigation **Graph** button to navigate to `/graph`.
@@ -108,15 +106,15 @@ Build the BAC-over-time Graph screen so users can visualize their estimated BAC 
   - Navigating from `/` to `/graph` via the bottom-navigation **Graph** button and returning via **Back**.
   - Default `12 Hours` selection and switching between `12 Hours`, `24 Hours`, and `All`.
   - Empty state when no drinks exist, and range-specific empty state when drinks exist only outside `12h`/`24h` (with chart appearing when switching to `All`).
-  - Toggling **Smooth curve** between `CurveType.MonotoneX` and `CurveType.Linear`, and toggling **Project to zero** when `state.bac > 0` (and hiding/disabling it when sober).
+  - Toggling **Project to zero** when `state.bac > 0` (and hiding/disabling it when sober).
   - Rendering chart data with seeded drinks, updating after 30-second refresh via fake timers, and responding to theme state without errors.
-- [ ] Visually compare **Smooth curve** (`monotoneX`) vs straight (`linear`) — and experiment with any other `CurveType` options if desired — in Firefox desktop and mobile viewports with seeded multi-drink scenarios.
+- [ ] Visually confirm straight `linear` segments look natural and legible in Firefox desktop and mobile viewports with seeded multi-drink scenarios.
 
 ## Acceptance criteria
 
 - [ ] Tapping **Graph** in `MainView.vue`'s bottom navigation opens `/graph`, and tapping **Back** in `GraphView.vue`'s bottom navigation returns to `/`.
 - [ ] `/graph` defaults to **12 Hours** and lets the user switch cleanly between **12 Hours**, **24 Hours**, and **All**, updating the plotted range and X-axis tick formatting immediately.
-- [ ] The chart supports toggling **Smooth curve** between non-overshooting `monotoneX` curves (never dipping below `0.00` or distorting peaks) and straight `linear` lines, plots accurate zero-crossing points and current BAC, interpolates decaying BAC cleanly across the `12h`/`24h` left boundary, and shows a subtle dashed `prefs.limit` reference line when `prefs.limit > 0`.
+- [ ] The chart uses straight `linear` segments (never dipping below `0.00` or distorting peaks), plots accurate zero-crossing points and current BAC, interpolates decaying BAC cleanly across the `12h`/`24h` left boundary, and shows a subtle dashed `prefs.limit` reference line when `prefs.limit > 0`.
 - [ ] When `state.bac > 0`, a toggleable dotted future projection line extends from `(now, state.bac)` through the projected limit crossing (if above `prefs.limit`) to projected `0.00`; toggling it off keeps `now` at the right edge.
 - [ ] Hovering or tapping points on the chart displays the local time, estimated BAC, and point context (drink name, current, projected limit, or projected sober).
 - [ ] While active and visible with non-zero BAC or unprocessed drinks, the graph updates automatically every 30 seconds and catches up on mount and tab return (pausing while hidden and skipping writes when sober).
@@ -134,7 +132,7 @@ Build the BAC-over-time Graph screen so users can visualize their estimated BAC 
   - `npm run build`
 - Manual checks in Firefox (desktop and mobile/Android responsive viewports, portrait and landscape):
   - Open `/graph` with empty storage: confirm empty state and **Back** navigation.
-  - Seed `better-bac:data` with drinks spanning recent (<12h), 12–24h ago, and >24h ago (including a sober gap, a drink still decaying across the 12h boundary, and active BAC above `prefs.limit`): verify `12 Hours`, `24 Hours`, and `All` ranges, smooth curves without negative dips, dashed `prefs.limit` reference line, dotted future projection crossing the limit line to `0.00` (and toggling it off/on), and hover/tap tooltips.
-  - Toggle **Smooth curve** on and off with multi-drink sawtooth data and confirm both `monotoneX` and `linear` modes look natural and legible on mobile screens.
+  - Seed `better-bac:data` with drinks spanning recent (<12h), 12–24h ago, and >24h ago (including a sober gap, a drink still decaying across the 12h boundary, and active BAC above `prefs.limit`): verify `12 Hours`, `24 Hours`, and `All` ranges, straight lines without negative dips, dashed `prefs.limit` reference line, dotted future projection crossing the limit line to `0.00` (and toggling it off/on), and hover/tap tooltips.
+  - Confirm straight `linear` segments look natural and legible on mobile screens with multi-drink sawtooth data.
   - Toggle **Appearance** between `Light` and `Dark` in `/prefs` and return to `/graph`: confirm colors, gridlines, labels, projection, limit line, and tooltips remain crisp and legible in both themes.
   - Wait 30+ seconds with an active BAC to confirm the live current point and projection update cleanly.

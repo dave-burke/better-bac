@@ -130,7 +130,7 @@ describe('GraphView', () => {
     expect(screen.queryByText('No drinks in this time window')).not.toBeInTheDocument()
   })
 
-  test('toggles smooth curves and the future projection', async () => {
+  test('toggles the future projection', async () => {
     // given
     const now = Temporal.Now.instant().epochMilliseconds
     const data = makeDomainData({
@@ -151,20 +151,57 @@ describe('GraphView', () => {
     await waitFor(() => expect(chart()).toBeInTheDocument())
 
     // then
-    expect(chart()).toHaveAttribute('data-curve-type', 'monotoneX')
     expect(Number(chart().getAttribute('data-projection-count'))).toBeGreaterThan(0)
-
-    // when
-    await user.click(screen.getByRole('checkbox', { name: 'Smooth curve' }))
-
-    // then
-    await waitFor(() => expect(chart()).toHaveAttribute('data-curve-type', 'linear'))
 
     // when
     await user.click(screen.getByRole('checkbox', { name: 'Project to zero' }))
 
     // then
     await waitFor(() => expect(chart()).toHaveAttribute('data-projection-count', '0'))
+  })
+
+  test('draws the limit and projection as distinct lines', async () => {
+    // given
+    const now = Temporal.Now.instant().epochMilliseconds
+    const data = makeDomainData({
+      now,
+      drinks: [
+        makeDrink({
+          name: 'Beer',
+          time: now - 3_600_000,
+          bac: 0.04,
+          origBac: 0.04,
+          bacWhenAdded: 0,
+        }),
+      ],
+      bac: 0.04,
+      prefs: { limit: 0.03 },
+    })
+    await setup({ data })
+    await waitFor(() => expect(chart()).toBeInTheDocument())
+
+    // then
+    const linePaths = () =>
+      Array.from(chart().querySelectorAll('path')).filter(
+        (path) => path.getAttribute('stroke') !== null,
+      )
+    await waitFor(() => {
+      expect(linePaths().some((path) => path.getAttribute('stroke')?.includes('warning'))).toBe(
+        true,
+      )
+      expect(linePaths().some((path) => path.style.strokeDasharray === '2 5')).toBe(true)
+    })
+
+    const historyPath = linePaths().find(
+      (path) => path.getAttribute('stroke') === 'rgb(var(--v-theme-primary))',
+    )
+    const limitPath = linePaths().find((path) => path.getAttribute('stroke')?.includes('warning'))
+    const projectionPath = linePaths().find((path) => path.style.strokeDasharray === '2 5')
+    expect(historyPath).toBeDefined()
+    expect(limitPath).toBeDefined()
+    expect(projectionPath).toBeDefined()
+    expect(limitPath!.getAttribute('d')).not.toBe(historyPath!.getAttribute('d'))
+    expect(projectionPath!.getAttribute('d')).not.toBe(historyPath!.getAttribute('d'))
   })
 
   test('hides the projection toggle while sober', async () => {
@@ -188,7 +225,6 @@ describe('GraphView', () => {
     await setup({ data })
 
     // then
-    expect(screen.getByRole('checkbox', { name: 'Smooth curve' })).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'Project to zero' })).not.toBeInTheDocument()
   })
 
