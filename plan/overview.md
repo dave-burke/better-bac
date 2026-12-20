@@ -22,7 +22,7 @@ Convert in this order so each stage is runnable and testable.
 
 ### Wave 2
 
-- [ ] Convert custom drink scene — add/edit drink, unit toggle, time picker, live BAC/time preview, and validation; completes the add-drink loop so the app is minimally usable.
+- [x] Convert custom drink scene — add/edit drink, unit toggle, time picker, live BAC/time preview, and validation; completes the add-drink loop so the app is minimally usable.
 - [x] Convert prefs scene — profile, units, calc method, history limits, and alarms; unit conversion and persistence make BAC results meaningful.
 
 ### Wave 3
