@@ -47,6 +47,43 @@ if (typeof globalThis.visualViewport === 'undefined') {
   })
 }
 
+// Unovis measures SVG text while rendering axes. jsdom has no SVG layout, so
+// provide deterministic approximations for chart rendering in tests.
+if (typeof SVGElement !== 'undefined') {
+  const svgPrototype = SVGElement.prototype as SVGElement & {
+    getComputedTextLength?: () => number
+    getBBox?: () => DOMRect
+  }
+  if (typeof svgPrototype.getComputedTextLength !== 'function') {
+    Object.defineProperty(svgPrototype, 'getComputedTextLength', {
+      configurable: true,
+      value(this: SVGElement) {
+        return (this.textContent?.length ?? 0) * 7
+      },
+    })
+  }
+  if (typeof svgPrototype.getBBox !== 'function') {
+    Object.defineProperty(svgPrototype, 'getBBox', {
+      configurable: true,
+      value(this: SVGElement) {
+        return {
+          x: 0,
+          y: 0,
+          width: (this.textContent?.length ?? 0) * 7,
+          height: 14,
+        }
+      },
+    })
+  }
+}
+
+if (typeof HTMLCanvasElement !== 'undefined') {
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+    configurable: true,
+    value: () => null,
+  })
+}
+
 afterEach(() => {
   cleanup()
 })

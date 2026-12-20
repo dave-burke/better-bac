@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, type RouterHistory } from 'vue-router'
 import CustomDrinkView from '@/views/CustomDrinkView.vue'
+import GraphView from '@/views/GraphView.vue'
 import MainView from '@/views/MainView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PrefsView from '@/views/PrefsView.vue'
@@ -16,6 +17,11 @@ export const routes = [
     component: CustomDrinkView,
   },
   // Reserved for the in-place drink editing flow.
+  {
+    path: '/graph',
+    name: 'graph',
+    component: GraphView,
+  },
   {
     path: '/prefs',
     name: 'prefs',
