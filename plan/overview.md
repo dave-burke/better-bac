@@ -27,8 +27,8 @@ Convert in this order so each stage is runnable and testable.
 
 ### Wave 3
 
-- [ ] Convert favorite drinks scene — searchable saved drinks, tap-to-add, delete, import (web/custom URL/file picker), export via save dialog, and the import dialogs.
-- [ ] Convert graph scene — BAC-over-time chart with 12h/24h/all ranges.
+- [x] Convert favorite drinks scene — searchable saved drinks, tap-to-add, delete, import (web/custom URL/file picker), export via save dialog, and the import dialogs.
+- [x] Convert graph scene — BAC-over-time chart with 12h/24h/all ranges.
 
 ## Secondary pages
 
