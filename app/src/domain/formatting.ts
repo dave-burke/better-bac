@@ -7,7 +7,7 @@ function toZonedDateTime(instant: Temporal.Instant, timeZone: string): Temporal.
   return instant.toZonedDateTimeISO(timeZone)
 }
 
-/** Format time as h:mm AM/PM, with the approved 12-hour midnight fix. */
+/** Format time as h:mm AM/PM, using 12 for both midnight and noon. */
 export function formatTime(instant: Temporal.Instant, timeZone: string = systemTimeZone()): string {
   const zoned = toZonedDateTime(instant, timeZone)
   const minutes = String(zoned.minute).padStart(2, '0')

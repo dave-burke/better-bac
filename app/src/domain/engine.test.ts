@@ -16,7 +16,6 @@ import {
   soberUp,
   updateStatus,
 } from './engine'
-import legacy from './fixtures/legacy-parity.json'
 import type { BacState, Drink, Prefs } from './types'
 
 function fixedClock(epochMilliseconds: number): Clock {
@@ -27,119 +26,119 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
-type SequenceStep = {
-  action: string
-  state: BacState
-}
+const NOW = 1_705_320_000_000
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
 
-type SequenceFixture = {
-  startNow: number
-  prefs: Prefs
-  steps: SequenceStep[]
-}
-
-type RecalculateFixture = {
-  startNow: number
-  prefs: Prefs
-  input: BacState
-  afterRecalculate: BacState
-  afterSoberUp: { now: number; state: BacState }
-}
-
-type CleanHistoryCase = {
-  name: string
-  now: number
-  prefs: Prefs
-  before: BacState
-  after: BacState
-}
-
-const engineFixtures = legacy.engine as unknown as {
-  sequence: SequenceFixture
-  recalculate: RecalculateFixture
-  cleanHistory: CleanHistoryCase[]
+function testPrefs(): Prefs {
+  return {
+    gender: 'm',
+    height: 68,
+    weight: 180,
+    age: 25,
+    limit: 0.08,
+    units: 'imperial',
+    calc: 'widmark',
+    theme: 'system',
+    historyMaxDays: 7,
+    historyMaxLength: 30,
+    alarms: false,
+    customDrinkUrl: '',
+    importNew: true,
+    importUpdated: true,
+  }
 }
 
 describe('engine', () => {
   describe('drink creation and insertion', () => {
-    test('reproduces the legacy multi-drink sequence, refresh, delete, and clear', () => {
+    test('recalculates a multi-drink timeline through adds, refresh, and deletes', () => {
       // given
-      const { startNow, prefs, steps } = engineFixtures.sequence
-      let now = startNow
+      const prefs = testPrefs()
+      let now = NOW
       const clock = () => Temporal.Instant.fromEpochMilliseconds(now)
       const state = createDefaultState(clock)
-      const initial = steps[0]!
+      expect(state).toEqual({ bac: 0, lastUpdate: NOW, drinks: [] })
 
-      // when / then - initial state
-      expect(state).toEqual(initial.state)
+      // when - add drinks out of chronological order
+      createAndAddDrink(
+        state,
+        prefs,
+        { name: 'Wine', abv: 12, vol: 5, units: 'oz', time: NOW - HOUR },
+        clock,
+      )
+      createAndAddDrink(
+        state,
+        prefs,
+        { name: 'Beer', abv: 5, vol: 16, units: 'oz', time: NOW - 2 * HOUR },
+        clock,
+      )
+      createAndAddDrink(
+        state,
+        prefs,
+        { name: 'Shot', abv: 40, vol: 1.5, units: 'oz', time: NOW - 30 * MINUTE },
+        clock,
+      )
 
-      const addSteps = [
-        {
-          action: 'add wine (1h ago)',
-          draft: {
-            name: 'Wine (generic)',
-            abv: 12,
-            vol: 5,
-            units: 'oz' as const,
-            time: startNow - 60 * 60 * 1000,
-          },
-        },
-        {
-          action: 'add beer (2h ago)',
-          draft: {
-            name: 'Beer (generic)',
-            abv: 5,
-            vol: 16,
-            units: 'oz' as const,
-            time: startNow - 2 * 60 * 60 * 1000,
-          },
-        },
-        {
-          action: 'add shot (30m ago)',
-          draft: {
-            name: 'Shot (generic)',
-            abv: 40,
-            vol: 1.5,
-            units: 'oz' as const,
-            time: startNow - 30 * 60 * 1000,
-          },
-        },
-      ]
+      // then
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['Shot', 'Wine', 'Beer'])
+      expect(state.bac).toBeCloseTo(0.058606209150326806, 14)
+      expect(state.drinks[0]).toMatchObject({
+        origBac: 0.02658186274509804,
+        bac: 0.02658186274509804,
+        bacWhenAdded: 0.03952434640522876,
+      })
+      expect(state.drinks[1]).toMatchObject({
+        origBac: 0.026581862745098037,
+        bac: 0.026581862745098037,
+        bacWhenAdded: 0.020442483660130725,
+      })
+      expect(state.drinks[2]).toMatchObject({
+        origBac: 0.035442483660130725,
+        bac: 0.005442483660130726,
+        bacWhenAdded: 0,
+      })
 
-      for (const { action, draft } of addSteps) {
-        // when
-        createAndAddDrink(state, prefs, draft, clock)
-
-        // then
-        const expected = steps.find((step) => step.action === action)!
-        expect(state).toEqual(expected.state)
-      }
-
-      // when - refresh
-      now += 15 * 60 * 1000
+      // when - refresh after 15 minutes
+      now += 15 * MINUTE
       refresh(state, clock)
 
       // then
-      expect(state).toEqual(steps.find((step) => step.action === 'refresh +15m')!.state)
+      expect(state.bac).toBeCloseTo(0.05485620915032681, 14)
+      expect(state.lastUpdate).toBe(now)
+      expect(state.drinks.map((drink) => drink.bac)).toEqual([
+        0.02658186274509804, 0.026581862745098037, 0.001692483660130726,
+      ])
 
-      // when - delete
+      // when - delete the middle drink
       removeDrink(state, 1, clock)
 
       // then
-      expect(state).toEqual(steps.find((step) => step.action === 'delete index 1')!.state)
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['Shot', 'Beer'])
+      expect(state.bac).toBeCloseTo(0.02827434640522877, 14)
+      expect(state.drinks[0]!.bacWhenAdded).toBeCloseTo(0.012942483660130726, 14)
+      expect(state.drinks[1]!.bac).toBeCloseTo(0.001692483660130726, 14)
 
-      // when - refresh again
-      now += 60 * 60 * 1000
+      // when - refresh after another hour
+      now += HOUR
       refresh(state, clock)
 
       // then
-      expect(state).toEqual(steps.find((step) => step.action === 'refresh +1h')!.state)
+      expect(state.bac).toBeCloseTo(0.01327434640522877, 14)
+      expect(state.drinks.map((drink) => drink.bac)).toEqual([0.013274346405228767, 0])
+
+      // when - delete the oldest, then the last remaining drink
+      removeDrink(state, 1, clock)
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['Shot'])
+      removeDrink(state, 0, clock)
+
+      // then
+      expect(state).toEqual({ bac: 0, lastUpdate: now, drinks: [] })
     })
 
     test('adds drinks newest-first regardless of insertion order', () => {
       // given
-      const prefs = engineFixtures.sequence.prefs
-      const now = engineFixtures.sequence.startNow
+      const prefs = testPrefs()
+      const now = NOW
       const state = createDefaultState(fixedClock(now))
       const older = createDrinkForTest(prefs, 'Older', now - 3600000)
       const newer = createDrinkForTest(prefs, 'Newer', now - 1800000)
@@ -156,8 +155,8 @@ describe('engine', () => {
 
     test('inserts drinks with equal timestamps after the existing entries', () => {
       // given
-      const prefs = engineFixtures.sequence.prefs
-      const now = engineFixtures.sequence.startNow
+      const prefs = testPrefs()
+      const now = NOW
       const state = createDefaultState(fixedClock(now))
       const time = now - 1000
       const first = createDrinkForTest(prefs, 'First', time)
@@ -175,8 +174,8 @@ describe('engine', () => {
 
     test('uses the injected clock when a new drink has no time', () => {
       // given
-      const prefs = engineFixtures.sequence.prefs
-      const now = engineFixtures.sequence.startNow
+      const prefs = testPrefs()
+      const now = NOW
 
       // when
       const drink = createDrink(
@@ -191,8 +190,8 @@ describe('engine', () => {
 
     test('keeps origBac, bacWhenAdded, bac, and time consistent', () => {
       // given
-      const prefs = engineFixtures.sequence.prefs
-      const now = engineFixtures.sequence.startNow
+      const prefs = testPrefs()
+      const now = NOW
       const state = createDefaultState(fixedClock(now))
 
       // when
@@ -215,23 +214,78 @@ describe('engine', () => {
   })
 
   describe('recalculate and soberUp', () => {
-    test('matches the legacy recalculate and direct soberUp results', () => {
+    test('replays the full timeline and applies direct decay', () => {
       // given
-      const fixture = engineFixtures.recalculate
-      const state = clone(fixture.input)
-      const now = fixture.startNow
+      const state: BacState = {
+        bac: 0.5,
+        lastUpdate: NOW - 5 * MINUTE,
+        drinks: [
+          {
+            name: 'Newest',
+            abv: 40,
+            vol: 1.5,
+            units: 'oz',
+            bac: 0.02658186274509804,
+            origBac: 0.02658186274509804,
+            bacWhenAdded: 0,
+            time: NOW - 10 * MINUTE,
+          },
+          {
+            name: 'Middle',
+            abv: 12,
+            vol: 5,
+            units: 'oz',
+            bac: 0.026581862745098037,
+            origBac: 0.026581862745098037,
+            bacWhenAdded: 0,
+            time: NOW - 90 * MINUTE,
+          },
+          {
+            name: 'Old',
+            abv: 5,
+            vol: 16,
+            units: 'oz',
+            bac: 0.035442483660130725,
+            origBac: 0.035442483660130725,
+            bacWhenAdded: 0,
+            time: NOW - 3 * HOUR,
+          },
+        ],
+      }
 
       // when
-      recalculate(state, fixedClock(now))
+      recalculate(state, fixedClock(NOW))
 
       // then
-      expect(state).toEqual(fixture.afterRecalculate)
+      expect(state.bac).toBeCloseTo(0.0436062091503268, 14)
+      expect(state.lastUpdate).toBe(NOW)
+      expect(state.drinks).toMatchObject([
+        {
+          bac: 0.02658186274509804,
+          origBac: 0.02658186274509804,
+          bacWhenAdded: 0.019524346405228765,
+        },
+        {
+          bac: 0.017024346405228766,
+          origBac: 0.026581862745098037,
+          bacWhenAdded: 0.012942483660130726,
+        },
+        {
+          bac: 0,
+          origBac: 0.035442483660130725,
+          bacWhenAdded: 0,
+        },
+      ])
 
       // when
-      soberUp(state, 20 * 60 * 1000)
+      soberUp(state, 20 * MINUTE)
 
       // then
-      expect(state).toEqual(fixture.afterSoberUp.state)
+      expect(state.bac).toBeCloseTo(0.0386062091503268, 14)
+      expect(state.drinks.map((drink) => drink.bac)).toEqual([
+        0.02658186274509804, 0.012024346405228767, 0,
+      ])
+      expect(state.lastUpdate).toBe(NOW)
     })
 
     test('recomputes stale per-drink BAC fields from origBac', () => {
@@ -388,6 +442,33 @@ describe('engine', () => {
   })
 
   describe('removeDrink', () => {
+    test('removes the newest drink and recalculates the remaining timeline', () => {
+      // given
+      const now = NOW
+      const state = createDefaultState(fixedClock(now))
+      createAndAddDrink(
+        state,
+        testPrefs(),
+        { name: 'Older', abv: 5, vol: 16, units: 'oz', time: now - 2 * HOUR },
+        fixedClock(now),
+      )
+      createAndAddDrink(
+        state,
+        testPrefs(),
+        { name: 'Newest', abv: 40, vol: 1.5, units: 'oz', time: now - HOUR },
+        fixedClock(now),
+      )
+
+      // when
+      removeDrink(state, 0, fixedClock(now))
+
+      // then
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['Older'])
+      expect(state.drinks[0]!.origBac).toBeCloseTo(0.035442483660130725, 14)
+      expect(state.drinks[0]!.bacWhenAdded).toBe(0)
+      expect(state.bac).toBeCloseTo(state.drinks[0]!.bac, 14)
+    })
+
     test('ignores invalid indices instead of removing a different drink', () => {
       // given
       const now = 1705320000000
@@ -428,16 +509,116 @@ describe('engine', () => {
   })
 
   describe('cleanHistory', () => {
-    test('matches legacy startup history cleanup boundaries', () => {
+    test('keeps history exactly at the age cutoff and prunes everything after older history', () => {
       // given
-      const cases = engineFixtures.cleanHistory
-
-      // when / then
-      for (const { now, prefs, before, after } of cases) {
-        const state = clone(before)
-        cleanHistory(state, prefs, fixedClock(now))
-        expect(state).toEqual(after)
+      const cutoff = NOW - 7 * 24 * HOUR
+      const state: BacState = {
+        bac: 0,
+        lastUpdate: NOW,
+        drinks: [
+          historyDrink('At cutoff', cutoff),
+          historyDrink('One millisecond too old', cutoff - 1),
+          historyDrink('Also removed', cutoff - 1000),
+        ],
       }
+
+      // when
+      cleanHistory(state, testPrefs(), fixedClock(NOW))
+
+      // then
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['At cutoff'])
+    })
+
+    test('keeps active drinks even when they are older than the age limit', () => {
+      // given
+      const state: BacState = {
+        bac: 0.02,
+        lastUpdate: NOW,
+        drinks: [
+          historyDrink('Recent history', NOW - HOUR),
+          historyDrink('Still active', NOW - 30 * 24 * HOUR, 0.02),
+        ],
+      }
+
+      // when
+      cleanHistory(state, testPrefs(), fixedClock(NOW))
+
+      // then
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['Recent history', 'Still active'])
+    })
+
+    test('keeps only the configured number of history entries', () => {
+      // given
+      const state: BacState = {
+        bac: 0.02,
+        lastUpdate: NOW,
+        drinks: [
+          historyDrink('Active', NOW - HOUR, 0.02),
+          historyDrink('History 1', NOW - 2 * HOUR),
+          historyDrink('History 2', NOW - 3 * HOUR),
+          historyDrink('History 3', NOW - 4 * HOUR),
+          historyDrink('History 4', NOW - 5 * HOUR),
+        ],
+      }
+      const prefs = { ...testPrefs(), historyMaxLength: 2 }
+
+      // when
+      cleanHistory(state, prefs, fixedClock(NOW))
+
+      // then
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['Active', 'History 1', 'History 2'])
+    })
+
+    test('removes all history when historyMaxLength is zero but retains active drinks', () => {
+      // given
+      const state: BacState = {
+        bac: 0.02,
+        lastUpdate: NOW,
+        drinks: [
+          historyDrink('Active', NOW - HOUR, 0.02),
+          historyDrink('History 1', NOW - 2 * HOUR),
+          historyDrink('History 2', NOW - 3 * HOUR),
+        ],
+      }
+      const prefs = { ...testPrefs(), historyMaxLength: 0 }
+
+      // when
+      cleanHistory(state, prefs, fixedClock(NOW))
+
+      // then
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['Active'])
+    })
+
+    test('treats historyMaxDays zero as an immediate age cutoff', () => {
+      // given
+      const state: BacState = {
+        bac: 0,
+        lastUpdate: NOW,
+        drinks: [historyDrink('Earlier today', NOW - 1)],
+      }
+      const prefs = { ...testPrefs(), historyMaxDays: 0 }
+
+      // when
+      cleanHistory(state, prefs, fixedClock(NOW))
+
+      // then
+      expect(state.drinks).toEqual([])
+    })
+
+    test('leaves state untouched when no history qualifies for cleanup', () => {
+      // given
+      const state: BacState = {
+        bac: 0,
+        lastUpdate: NOW,
+        drinks: [historyDrink('Recent', NOW - HOUR)],
+      }
+      const before = clone(state)
+
+      // when
+      cleanHistory(state, testPrefs(), fixedClock(NOW))
+
+      // then
+      expect(state).toEqual(before)
     })
   })
 
@@ -513,6 +694,19 @@ function createDrinkForTest(prefs: Prefs, name: string, time: number): Drink {
     units: 'oz',
     bac,
     origBac: bac,
+    bacWhenAdded: 0,
+    time,
+  }
+}
+
+function historyDrink(name: string, time: number, bac = 0): Drink {
+  return {
+    name,
+    abv: 5,
+    vol: 16,
+    units: 'oz',
+    bac,
+    origBac: 0.01,
     bacWhenAdded: 0,
     time,
   }
