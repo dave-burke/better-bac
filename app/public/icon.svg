@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#bfe2f1"/>
+      <stop offset="0.45" stop-color="#a2d3e6"/>
+      <stop offset="1" stop-color="#99cbe0"/>
+    </linearGradient>
+    <linearGradient id="rimFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#94bfcf"/>
+      <stop offset="0.4" stop-color="#a1d2e6"/>
+      <stop offset="1" stop-color="#a6d6e9"/>
+    </linearGradient>
+    <linearGradient id="liquidFill" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#d8c4bc"/>
+      <stop offset="0.35" stop-color="#c9bfb2"/>
+      <stop offset="1" stop-color="#b2b3a4"/>
+    </linearGradient>
+    <radialGradient id="baseFill" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#b4dcec"/>
+      <stop offset="1" stop-color="#9ccfe3"/>
+    </radialGradient>
+    <linearGradient id="leafFill" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#36a464"/>
+      <stop offset="1" stop-color="#4fd488"/>
+    </linearGradient>
+  </defs>
+
+  <g id="base">
+    <ellipse cx="272" cy="430" rx="104" ry="44" fill="url(#baseFill)"/>
+    <path d="M190 418 C202 402 228 394 254 392 C232 402 212 412 198 428 C192 428 188 424 190 418 Z" fill="#f4fbff" opacity="0.9"/>
+    <path d="M174 432 C176 440 182 448 190 454" fill="none" stroke="#e3f3fa" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+    <ellipse cx="272" cy="430" rx="104" ry="44" fill="none" stroke="#0e1820" stroke-width="12"/>
+    <path d="M180 452 C206 476 262 482 316 474 C340 470 360 462 372 448 C356 470 314 482 264 482 C226 482 196 472 180 452 Z" fill="#0e1820" stroke="#0e1820" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+
+  <g id="stem">
+    <path d="M266 286 L264 380 C258 384 256 388 262 390 L284 390 C290 388 288 384 281 380 L284 286 Z" fill="#0e1820"/>
+    <path d="M268 390 L268 412 L280 412 L280 390 Z" fill="#0e1820" opacity="0.85"/>
+  </g>
+
+  <g id="bowl">
+    <path d="M272 294 L166 190 C138 162 114 142 118 116 C124 88 184 74 262 74 L378 78 L404 128 C406 148 396 166 378 186 L286 294 Z" fill="url(#glass)"/>
+    <path d="M124 116 C128 92 186 80 262 80 C334 80 392 96 396 128 C380 146 330 156 272 156 C210 156 158 146 132 128 C126 124 124 120 124 116 Z" fill="url(#rimFill)"/>
+  </g>
+
+  <g id="liquid">
+    <path d="M172 190 C222 184 322 184 372 190 L302 266 C290 278 266 280 252 268 Z" fill="url(#liquidFill)"/>
+    <path d="M180 190 C224 185 320 185 364 190" fill="none" stroke="#ece1d8" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+    <path d="M196 202 L254 260" fill="none" stroke="#e6d6cf" stroke-width="8" stroke-linecap="round" opacity="0.6"/>
+  </g>
+
+  <g id="rim" fill="none" stroke="#0e1820" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M272 294 L166 190 C138 162 114 142 118 116 C124 88 184 74 262 74 C318 74 360 76 380 82" stroke-width="12"/>
+    <path d="M116 122 C114 92 170 76 250 76 C186 84 136 96 126 120 Z" fill="#0e1820" stroke-width="6"/>
+    <path d="M404 130 C406 148 396 166 378 186 L286 294" stroke-width="12"/>
+    <path d="M136 122 C174 152 226 163 274 161 C322 159 364 150 398 128 C364 142 322 150 274 151 C228 152 184 144 148 120 Z" fill="#0e1820" stroke-width="5"/>
+    <path d="M152 92 C196 82 250 80 300 82" stroke="#5f8797" stroke-width="4" opacity="0.6"/>
+  </g>
+
+  <g id="leaves" stroke="#0e1820" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M382 124 C394 90 436 68 494 80 C482 106 440 128 382 124 Z" fill="url(#leafFill)" stroke-width="11"/>
+    <path d="M394 116 C412 92 444 82 482 84 C454 92 422 104 394 116 Z" fill="#74e8a6" stroke="none" opacity="0.75"/>
+    <path d="M388 120 C420 106 452 92 486 83" fill="none" stroke="#2a8a52" stroke-width="4"/>
+    <path d="M368 130 C338 102 348 50 408 16 C434 54 426 106 368 130 Z" fill="url(#leafFill)" stroke-width="11"/>
+    <path d="M374 120 C360 94 372 56 404 30 C380 64 372 94 374 120 Z" fill="#74e8a6" stroke="none" opacity="0.7"/>
+    <path d="M370 124 C382 92 394 58 406 24" fill="none" stroke="#2a8a52" stroke-width="4"/>
+  </g>
+</svg>
