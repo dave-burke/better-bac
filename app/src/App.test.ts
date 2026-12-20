@@ -17,18 +17,21 @@ import type { DomainData } from './persistence/types'
 async function setup({
   initialRoute = '/',
   data,
+  emptyStorage = false,
   startupState,
   now = Temporal.Now.instant().epochMilliseconds,
 }: {
   initialRoute?: string
   data?: DomainData
+  emptyStorage?: boolean
   startupState?: StartupState
   now?: number
 } = {}) {
   const user = userEvent.setup()
   const pinia = createPinia()
+  const seeded = data ?? (emptyStorage ? undefined : makeDomainData({ now }))
   const adapter = createMemoryStorageAdapter(
-    data ? { [STORAGE_KEY]: JSON.stringify(createEnvelope(data)) } : {},
+    seeded ? { [STORAGE_KEY]: JSON.stringify(createEnvelope(seeded)) } : {},
   )
 
   initializePersistence(pinia, {
@@ -54,7 +57,7 @@ async function setup({
 }
 
 describe('App', () => {
-  test('renders the main scene with the shared app bar and disabled action placeholders', async () => {
+  test('renders the main scene with the shared app bar and action placeholders', async () => {
     // given
     const { user } = await setup({ initialRoute: '/' })
 
@@ -72,7 +75,7 @@ describe('App', () => {
     // then
     expect(await screen.findByRole('menuitem', { name: 'Preferences' })).toHaveAttribute(
       'aria-disabled',
-      'true',
+      'false',
     )
     expect(screen.getByRole('menuitem', { name: 'Clear all drinks' })).toHaveAttribute(
       'aria-disabled',
@@ -80,6 +83,20 @@ describe('App', () => {
     )
     expect(screen.getByRole('menuitem', { name: 'Help' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('menuitem', { name: 'About' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  test('opens preferences from the app menu', async () => {
+    // given
+    const { user } = await setup({ initialRoute: '/' })
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Preferences' }))
+
+    // then
+    expect(await screen.findByRole('heading', { name: 'About you' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
   })
 
   test('canceling clear-all leaves drinks untouched', async () => {
