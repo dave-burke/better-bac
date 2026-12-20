@@ -84,8 +84,8 @@ function clearDrinks() {
               :key="item.id"
               role="menuitem"
               :title="item.title"
-              :disabled="item.disabled"
-              :aria-disabled="item.disabled"
+              :disabled="item.disabled ?? false"
+              :aria-disabled="item.disabled ?? false"
               @click="item.onSelect"
             />
             <v-list-item role="menuitem" title="Help" disabled aria-disabled="true" />
