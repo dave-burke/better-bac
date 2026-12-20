@@ -51,3 +51,4 @@ Convert in this order so each stage is runnable and testable.
 - [ ] Find and fix dead URLs — audit and update external links across the user manual and about screen.
 - [ ] implement in-place drink editing
 - [ ] improved calculations (new models, if they exist, calculate and graph absorption curve)
+- [ ] Implement hidden `mojo` theme easter egg — runtime-switchable custom Vuetify theme plus scoped CSS overrides per `decisions.md`.
