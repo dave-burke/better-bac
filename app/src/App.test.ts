@@ -88,6 +88,39 @@ describe('App', () => {
     )
   })
 
+  test('redirects first-run deep links to the welcome scene and disables Preferences', async () => {
+    // given
+    const { user, router } = await setup({ emptyStorage: true, initialRoute: '/prefs' })
+
+    // then
+    expect(await screen.findByRole('heading', { name: /This is important!/ })).toBeInTheDocument()
+    expect(router.currentRoute.value.name).toBe('welcome')
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+
+    // then
+    expect(await screen.findByRole('menuitem', { name: 'Preferences' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(screen.getByRole('menuitem', { name: 'Help' })).toHaveAttribute('aria-disabled', 'false')
+    expect(screen.getByRole('menuitem', { name: 'About' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    )
+  })
+
+  test('opens home directly when the welcome disclaimer was already acknowledged', async () => {
+    // given / when
+    const { router } = await setup({ initialRoute: '/' })
+
+    // then
+    expect(await screen.findByText('Current Status (Estimated)')).toBeInTheDocument()
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(screen.queryByRole('heading', { name: /This is important!/ })).not.toBeInTheDocument()
+  })
+
   test('opens Help from the app menu, navigates into a topic, and backs out to home', async () => {
     // given
     const { user } = await setup({ initialRoute: '/' })

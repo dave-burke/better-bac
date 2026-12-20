@@ -2,13 +2,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/vu
 import userEvent from '@testing-library/user-event'
 import { createPinia } from 'pinia'
 import { defineComponent, h } from 'vue'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import { useTheme } from 'vuetify'
 
 import App from '@/App.vue'
 import { calcBacIncrease, calcTimeTo } from '@/domain/bac'
 import { cmToIn, inToCm, lbsToKg } from '@/domain/conversions'
+import { CONTINUE_DELAY_MS, WELCOME_SEEN_FLAG } from '@/domain/flags'
 import { timeToLimit } from '@/domain/history'
 import { createMemoryStorageAdapter } from '@/persistence/adapter'
 import { createEnvelope } from '@/persistence/snapshot'
@@ -42,6 +43,7 @@ async function setup({
   adapter: providedAdapter,
   initialRoute = '/prefs',
   now = TEST_NOW,
+  fakeTime = false,
 }: {
   data?: DomainData
   emptyStorage?: boolean
@@ -49,8 +51,12 @@ async function setup({
   adapter?: StorageAdapter
   initialRoute?: string
   now?: number
+  fakeTime?: boolean
 } = {}) {
-  const user = userEvent.setup()
+  if (fakeTime) {
+    vi.useFakeTimers({ now })
+  }
+  const user = userEvent.setup(fakeTime ? { advanceTimers: vi.advanceTimersByTime } : undefined)
   const pinia = createPinia()
   const seeded = data ?? (emptyStorage ? undefined : makeDomainData({ now }))
   const adapter =
@@ -100,6 +106,26 @@ function storedPrefs(adapter: StorageAdapter): Record<string, unknown> {
 function textbox(name: string): HTMLInputElement {
   return screen.getByRole('textbox', { name }) as HTMLInputElement
 }
+
+function storedFlags(adapter: StorageAdapter): Record<string, boolean> {
+  const read = adapter.read(STORAGE_KEY)
+  if (!read.ok || read.value === null) {
+    throw new Error('Expected stored domain data')
+  }
+  return JSON.parse(read.value).flags
+}
+
+const CONTINUE_LABEL = "Ok, I've read this. Let's continue..."
+
+async function acknowledgeWelcome(user: ReturnType<typeof userEvent.setup>) {
+  expect(await screen.findByRole('heading', { name: /This is important!/ })).toBeInTheDocument()
+  await vi.advanceTimersByTimeAsync(CONTINUE_DELAY_MS)
+  await user.click(screen.getByRole('button', { name: CONTINUE_LABEL }))
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('PrefsView', () => {
   test('renders all profile and advanced fields with imperial values and labels', async () => {
@@ -397,13 +423,24 @@ describe('PrefsView', () => {
     expect(screen.getByRole('button', { name: 'Dark' })).not.toHaveClass(/v-btn--active/)
   })
 
-  test('redirects fresh empty storage to setup once and persists completion', async () => {
+  test('redirects fresh empty storage through the disclaimer and setup once', async () => {
     // given
-    const first = await setup({ emptyStorage: true, initialRoute: '/' })
+    const first = await setup({ emptyStorage: true, initialRoute: '/', fakeTime: true })
+
+    // then
+    expect(await screen.findByRole('heading', { name: /This is important!/ })).toBeInTheDocument()
+    expect(first.router.currentRoute.value.name).toBe('welcome')
+    expect(first.adapter.read(STORAGE_KEY)).toEqual({ ok: true, value: null })
+    expect(screen.getByRole('button', { name: CONTINUE_LABEL })).toBeDisabled()
+
+    // when
+    await vi.advanceTimersByTimeAsync(CONTINUE_DELAY_MS)
+    await first.user.click(screen.getByRole('button', { name: CONTINUE_LABEL }))
 
     // then
     expect(await screen.findByRole('heading', { name: 'About you' })).toBeInTheDocument()
     expect(first.persistence.needsProfileSetup).toBe(true)
+    expect(storedFlags(first.adapter)[WELCOME_SEEN_FLAG]).toBe(true)
 
     // when
     await first.user.click(screen.getByRole('button', { name: 'Done' }))
@@ -415,11 +452,12 @@ describe('PrefsView', () => {
 
     // when
     cleanup()
-    await setup({ adapter: first.adapter, initialRoute: '/' })
+    await setup({ adapter: first.adapter, initialRoute: '/', fakeTime: true })
 
     // then
     expect(await screen.findByText('Current Status (Estimated)')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'About you' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /This is important!/ })).not.toBeInTheDocument()
   })
 
   test('completes fresh setup through Back and persists it', async () => {
@@ -427,7 +465,9 @@ describe('PrefsView', () => {
     const { user, adapter, persistence } = await setup({
       emptyStorage: true,
       initialRoute: '/',
+      fakeTime: true,
     })
+    await acknowledgeWelcome(user)
     expect(await screen.findByRole('heading', { name: 'About you' })).toBeInTheDocument()
 
     // when
@@ -439,13 +479,20 @@ describe('PrefsView', () => {
     expect(adapter.read(STORAGE_KEY)).toMatchObject({ ok: true })
   })
 
-  test('redirects to setup after confirming a corrupt-data reset', async () => {
+  test('redirects to the disclaimer then setup after confirming a corrupt-data reset', async () => {
     // given
-    const { user } = await setup({ corrupt: true, initialRoute: '/' })
+    const { user } = await setup({ corrupt: true, initialRoute: '/', fakeTime: true })
     expect(screen.getByText('Saved data needs attention')).toBeInTheDocument()
 
     // when
     await user.click(screen.getByRole('button', { name: 'Overwrite with defaults' }))
+
+    // then
+    expect(await screen.findByRole('heading', { name: /This is important!/ })).toBeInTheDocument()
+
+    // when
+    await vi.advanceTimersByTimeAsync(CONTINUE_DELAY_MS)
+    await user.click(screen.getByRole('button', { name: CONTINUE_LABEL }))
 
     // then
     expect(await screen.findByRole('heading', { name: 'About you' })).toBeInTheDocument()

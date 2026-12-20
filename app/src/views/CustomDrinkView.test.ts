@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 
 import App from '../App.vue'
+import { WELCOME_SEEN_FLAG } from '../domain/flags'
 import { createMemoryStorageAdapter } from '../persistence/adapter'
 import { createEnvelope } from '../persistence/snapshot'
 import { STORAGE_KEY, type DomainData } from '../persistence/types'
@@ -177,7 +178,7 @@ describe('main screen custom drink entry points', () => {
     // given
     const data = {
       ...makeDomainData({ now: TEST_NOW }),
-      flags: { 'favDrinks-suggestImport': true },
+      flags: { [WELCOME_SEEN_FLAG]: true, 'favDrinks-suggestImport': true },
     }
     const { user, router } = await setup({ data, initialRoute: '/' })
 

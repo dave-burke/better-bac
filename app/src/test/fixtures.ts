@@ -1,6 +1,7 @@
+import { WELCOME_SEEN_FLAG } from '../domain/flags'
 import type { BacState, Drink, Prefs } from '../domain/types'
 import { createDefaultDomainData } from '../persistence/defaults'
-import type { DomainData } from '../persistence/types'
+import type { DomainData, Flags } from '../persistence/types'
 
 export const TEST_NOW = 1_705_320_000_000
 
@@ -23,12 +24,14 @@ export function makeDomainData({
   bac = 0,
   lastUpdate = now,
   prefs = {},
+  flags = { [WELCOME_SEEN_FLAG]: true },
 }: {
   now?: number
   drinks?: Drink[]
   bac?: number
   lastUpdate?: number
   prefs?: Partial<Prefs>
+  flags?: Flags
 } = {}): DomainData {
   const defaults = createDefaultDomainData(() => Temporal.Instant.fromEpochMilliseconds(now))
   const state: BacState = { bac, lastUpdate, drinks }
@@ -36,5 +39,6 @@ export function makeDomainData({
     ...defaults,
     state,
     prefs: { ...defaults.prefs, ...prefs },
+    flags: { ...flags },
   }
 }

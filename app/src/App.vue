@@ -6,8 +6,12 @@ import ClearDrinksDialog from './components/ClearDrinksDialog.vue'
 import PersistenceGate from './components/PersistenceGate.vue'
 import { overflowMenuRegistryKey, type OverflowMenuItem } from './composables/useOverflowMenu'
 import { useThemeSync } from './composables/useThemeSync'
+import { WELCOME_SEEN_FLAG } from './domain/flags'
 import { useDomainStore } from './stores/domain'
 import { usePersistenceStore } from './stores/persistence'
+
+// Informational routes remain reachable before the disclaimer is acknowledged.
+const INFORMATIONAL_ROUTES = new Set(['welcome', 'about', 'help', 'manual-entry'])
 
 const route = useRoute()
 const router = useRouter()
@@ -20,9 +24,14 @@ useThemeSync()
 const isReady = computed(() => persistence.startupState === 'ready')
 const isMainRoute = computed(() => route.name === 'home')
 const isPrefsRoute = computed(() => route.name === 'prefs')
+const isWelcomeRoute = computed(() => route.name === 'welcome')
 const isHelpRoute = computed(() => route.name === 'help')
 const isAboutRoute = computed(() => route.name === 'about')
 const hasDrinks = computed(() => domain.state.drinks.length > 0)
+const welcomeSeen = computed(() => domain.hasFlag(WELCOME_SEEN_FLAG))
+const prefsDisabled = computed(
+  () => isPrefsRoute.value || isWelcomeRoute.value || !welcomeSeen.value,
+)
 
 // Views register their own actions here so dialog state stays with the view
 // while the shared app bar renders the menu.
@@ -39,9 +48,26 @@ provide(overflowMenuRegistryKey, {
 })
 
 watch(
-  [() => persistence.startupState, () => persistence.needsProfileSetup, () => route.name],
-  ([startupState, needsProfileSetup, routeName]) => {
-    if (startupState === 'ready' && needsProfileSetup && routeName === 'home') {
+  [
+    () => persistence.startupState,
+    () => persistence.needsProfileSetup,
+    () => route.name,
+    () => welcomeSeen.value,
+  ],
+  ([startupState, needsProfileSetup, routeName, hasSeenWelcome]) => {
+    if (startupState !== 'ready' || typeof routeName !== 'string') {
+      return
+    }
+
+    // Onboarding order: disclaimer first, then profile setup, then the app.
+    if (!hasSeenWelcome) {
+      if (!INFORMATIONAL_ROUTES.has(routeName)) {
+        void router.replace({ name: 'welcome' })
+      }
+      return
+    }
+
+    if (needsProfileSetup && routeName === 'home') {
       void router.replace({ name: 'prefs' })
     }
   },
@@ -69,8 +95,8 @@ function clearDrinks() {
             <v-list-item
               role="menuitem"
               title="Preferences"
-              :disabled="isPrefsRoute"
-              :aria-disabled="isPrefsRoute"
+              :disabled="prefsDisabled"
+              :aria-disabled="prefsDisabled"
               @click="router.push({ name: 'prefs' })"
             />
             <v-list-item

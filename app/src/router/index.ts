@@ -14,12 +14,18 @@ import ManualEntryView from '@/views/ManualEntryView.vue'
 import ManualTocView from '@/views/ManualTocView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PrefsView from '@/views/PrefsView.vue'
+import WelcomeView from '@/views/WelcomeView.vue'
 
 export const routes = [
   {
     path: '/',
     name: 'home',
     component: MainView,
+  },
+  {
+    path: '/welcome',
+    name: 'welcome',
+    component: WelcomeView,
   },
   {
     path: '/drinks/new',

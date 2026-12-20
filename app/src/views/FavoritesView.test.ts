@@ -7,6 +7,7 @@ import { createMemoryHistory } from 'vue-router'
 
 import App from '../App.vue'
 import { OFFICIAL_DRINKS_URL } from '../domain/favorites'
+import { WELCOME_SEEN_FLAG } from '../domain/flags'
 import type { FavoriteDrink, Prefs } from '../domain/types'
 import { createMemoryStorageAdapter } from '../persistence/adapter'
 import { createEnvelope } from '../persistence/snapshot'
@@ -48,7 +49,7 @@ function makeFavoritesData({
   return {
     ...makeDomainData({ now, prefs }),
     favDrinks: favorites,
-    flags: { ...flags },
+    flags: { [WELCOME_SEEN_FLAG]: true, ...flags },
   }
 }
 
