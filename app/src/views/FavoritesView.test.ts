@@ -327,9 +327,18 @@ describe('FavoritesView', () => {
     await waitFor(() =>
       expect(
         screen.queryByText('Are you sure you want to clear all your saved drinks?'),
-      ).not.toBeVisible(),
+      ).toBeNull(),
     )
+    await waitFor(() => expect(document.querySelector('.v-dialog')).toBeNull())
     expect(storedFavorites(adapter)).toHaveLength(2)
+
+    // when
+    // Vuetify briefly locks an activator after its menu closes.
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    await openAppMenu(user)
+
+    // then
+    expect(await screen.findByRole('menuitem', { name: 'Clear saved drinks' })).toBeInTheDocument()
   })
 
   test('confirming clear saved drinks empties and persists the list', async () => {

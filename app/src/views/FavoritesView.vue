@@ -416,12 +416,19 @@ function declineFirstTimeImport() {
     </v-btn>
   </v-bottom-navigation>
 
-  <v-snackbar v-model="noticeVisible" :timeout="NOTICE_TIMEOUT_MS" location="bottom" role="status">
+  <v-snackbar
+    v-if="noticeVisible"
+    v-model="noticeVisible"
+    :timeout="NOTICE_TIMEOUT_MS"
+    location="bottom"
+    role="status"
+  >
     {{ noticeMessage }}
   </v-snackbar>
 
   <v-snackbar
-    :model-value="undoVisible"
+    v-if="undoVisible"
+    :model-value="true"
     :timeout="UNDO_TIMEOUT_MS"
     location="bottom"
     @update:model-value="onUndoVisibility"
@@ -444,14 +451,20 @@ function declineFirstTimeImport() {
   />
 
   <ImportCustomUrlDialog
+    v-if="customUrlDialogVisible"
     v-model="customUrlDialogVisible"
     :initial-url="domain.prefs.customDrinkUrl"
     @import="importCustomUrl"
   />
 
-  <ClearFavoritesDialog v-model="clearDialogVisible" @confirm="confirmClearFavorites" />
+  <ClearFavoritesDialog
+    v-if="clearDialogVisible"
+    v-model="clearDialogVisible"
+    @confirm="confirmClearFavorites"
+  />
 
   <v-dialog
+    v-if="firstTimeDialogVisible"
     v-model="firstTimeDialogVisible"
     max-width="480"
     persistent
@@ -470,7 +483,12 @@ function declineFirstTimeImport() {
     </v-card>
   </v-dialog>
 
-  <v-dialog v-model="infoDialogVisible" max-width="480" aria-labelledby="favorites-info-title">
+  <v-dialog
+    v-if="infoDialogVisible"
+    v-model="infoDialogVisible"
+    max-width="480"
+    aria-labelledby="favorites-info-title"
+  >
     <v-card>
       <v-card-title id="favorites-info-title">A.B.V. data</v-card-title>
       <v-card-text>{{ infoMessage }}</v-card-text>
@@ -481,7 +499,12 @@ function declineFirstTimeImport() {
     </v-card>
   </v-dialog>
 
-  <v-dialog v-model="errorDialogVisible" max-width="480" aria-labelledby="import-error-title">
+  <v-dialog
+    v-if="errorDialogVisible"
+    v-model="errorDialogVisible"
+    max-width="480"
+    aria-labelledby="import-error-title"
+  >
     <v-card>
       <v-card-title id="import-error-title">Import failed</v-card-title>
       <v-card-text>{{ importError }}</v-card-text>
