@@ -43,7 +43,7 @@ const persistence = usePersistenceStore()
   <v-container
     v-else-if="persistence.startupState === 'newer-version'"
     class="py-8"
-    role="alertdialog"
+    role="alert"
     aria-labelledby="newer-title"
     aria-describedby="newer-description"
   >

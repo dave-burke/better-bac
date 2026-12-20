@@ -43,6 +43,9 @@ export function load(adapter: StorageAdapter, clock: Clock, options: LoadOptions
   const read = adapter.read(STORAGE_KEY)
 
   if (!read.ok) {
+    if (read.reason !== 'unavailable') {
+      return { status: 'corrupt', reason: 'Stored data could not be read' }
+    }
     return {
       status: 'unavailable',
       data: createDefaultDomainData(clock),

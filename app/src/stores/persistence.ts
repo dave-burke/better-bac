@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import type { Pinia } from 'pinia'
-import { ref } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 
 import { systemClock, type Clock } from '../domain/clock'
 import { createLocalStorageAdapter } from '../persistence/adapter'
@@ -71,6 +71,13 @@ export const usePersistenceStore = defineStore('persistence', () => {
   let visibilityHandler: (() => void) | null = null
   let domain: ReturnType<typeof useDomainStore> | null = null
   let writeBlocked = false
+  let hasStoredData = false
+  let hasUnsavedChanges = false
+
+  onScopeDispose(() => {
+    stopSubscription()
+    stopVisibilityListener()
+  })
 
   function currentDomain(): ReturnType<typeof useDomainStore> | null {
     if (!domain && pinia) {
@@ -108,12 +115,15 @@ export const usePersistenceStore = defineStore('persistence', () => {
 
   function persistFromMemory(): boolean {
     const current = currentDomain()
+    hasUnsavedChanges = true
     if (!adapter || !current || writeBlocked) {
       return false
     }
 
     const firstAttempt = save(adapter, current.snapshot(), targetVersion)
     if (firstAttempt.ok) {
+      hasStoredData = true
+      hasUnsavedChanges = false
       warning.value = null
       return true
     }
@@ -121,6 +131,8 @@ export const usePersistenceStore = defineStore('persistence', () => {
     // Retry immediately from the authoritative in-memory snapshot.
     const retry = save(adapter, current.snapshot(), targetVersion)
     if (retry.ok) {
+      hasStoredData = true
+      hasUnsavedChanges = false
       warning.value = null
       return true
     }
@@ -144,6 +156,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
       },
       { flush: 'sync', detached: true },
     )
+    startVisibilityListener()
   }
 
   function requestPersistentStorageSafely() {
@@ -158,6 +171,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
     stopSubscription()
     stopVisibilityListener()
     pinia = piniaInstance
+    domain = null
     adapter = options.adapter ?? createLocalStorageAdapter()
     clock = options.clock ?? systemClock
     targetVersion = options.targetVersion ?? CURRENT_SCHEMA_VERSION
@@ -170,16 +184,16 @@ export const usePersistenceStore = defineStore('persistence', () => {
     storedVersion.value = null
     hydrated.value = false
     writeBlocked = false
+    hasStoredData = false
+    hasUnsavedChanges = false
 
     let result: LoadResult
     try {
       result = load(adapter, clock, { targetVersion, migrations })
-    } catch (error) {
+    } catch {
       result = {
-        status: 'unavailable',
-        data: createDefaultDomainData(clock),
-        reason: 'error',
-        error,
+        status: 'corrupt',
+        reason: 'Stored data could not be read',
       }
     }
 
@@ -196,6 +210,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
         const current = currentDomain()
         current?.hydrate(result.data)
         storedVersion.value = result.storedVersion
+        hasStoredData = true
         startupState.value = 'ready'
         attachSubscription()
         if (result.migrated) {
@@ -223,8 +238,6 @@ export const usePersistenceStore = defineStore('persistence', () => {
         break
       }
     }
-
-    startVisibilityListener()
   }
 
   /** Confirm the destructive recovery path for unreadable stored data. */
@@ -240,6 +253,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
     }
 
     writeBlocked = false
+    hasStoredData = true
     current.hydrate(fresh)
     startupState.value = 'ready'
     attachSubscription()
@@ -268,7 +282,9 @@ export const usePersistenceStore = defineStore('persistence', () => {
     try {
       result = load(adapter, clock, { targetVersion, migrations })
     } catch {
-      persistFromMemory()
+      if (hasStoredData || hasUnsavedChanges) {
+        persistFromMemory()
+      }
       return
     }
 
@@ -283,7 +299,22 @@ export const usePersistenceStore = defineStore('persistence', () => {
       return
     }
 
-    if (result.status !== 'ok') {
+    if (result.status === 'ok') {
+      if (hasUnsavedChanges) {
+        persistFromMemory()
+      }
+      return
+    }
+
+    if (result.status === 'unavailable') {
+      if (hasUnsavedChanges) {
+        persistFromMemory()
+      }
+      return
+    }
+
+    // Restore storage that was cleared or damaged after data had been saved.
+    if (hasStoredData || hasUnsavedChanges) {
       persistFromMemory()
     }
   }

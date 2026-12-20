@@ -1,5 +1,5 @@
-import { createPinia } from 'pinia'
-import { describe, expect, test } from 'vitest'
+import { createPinia, disposePinia } from 'pinia'
+import { describe, expect, test, vi } from 'vitest'
 
 import type { Clock } from '../domain/clock'
 import { createMemoryStorageAdapter } from '../persistence/adapter'
@@ -26,6 +26,7 @@ function setup(adapter: StorageAdapter, options: Omit<PersistenceOptions, 'adapt
   initializePersistence(pinia, { clock: fixedClock(NOW), ...options, adapter })
   return {
     adapter,
+    pinia,
     domain: useDomainStore(pinia),
     persistence: usePersistenceStore(pinia),
   }
@@ -286,5 +287,98 @@ describe('persistence store', () => {
     expect(domain.hasFlag('welcome-message')).toBe(true)
     expect(adapter.writeCount).toBe(1)
     expect(storedEnvelope(adapter).flags).toEqual({ 'welcome-message': true })
+  })
+
+  test('treats an unexpected read failure as corrupt and stops before hydration', () => {
+    // given
+    const adapter = createMemoryStorageAdapter()
+    adapter.failReads('error')
+
+    // when
+    const { persistence } = setup(adapter)
+
+    // then
+    expect(persistence.startupState).toBe('corrupt')
+    expect(persistence.warning).toBeNull()
+    expect(adapter.writeCount).toBe(0)
+  })
+
+  test('cleans up subscriptions and listeners when the Pinia instance is disposed', () => {
+    // given
+    const adapter = createMemoryStorageAdapter()
+    const { domain, pinia } = setup(adapter)
+    domain.setFlag('welcome')
+    const removeListener = vi.spyOn(document, 'removeEventListener')
+
+    // when
+    disposePinia(pinia)
+    adapter.values.set(STORAGE_KEY, '{bad json')
+    document.dispatchEvent(new Event('visibilitychange'))
+
+    // then
+    expect(removeListener).toHaveBeenCalledWith('visibilitychange', expect.any(Function))
+    expect(adapter.writeCount).toBe(1)
+    expect(adapter.read(STORAGE_KEY)).toEqual({ ok: true, value: '{bad json' })
+    removeListener.mockRestore()
+  })
+
+  test('does not persist untouched defaults when storage is still empty on reconcile', () => {
+    // given
+    const adapter = createMemoryStorageAdapter()
+    const { persistence } = setup(adapter)
+
+    // when
+    persistence.reconcileStorage()
+
+    // then
+    expect(adapter.writeCount).toBe(0)
+    expect(adapter.read(STORAGE_KEY)).toEqual({ ok: true, value: null })
+  })
+
+  test('does not restore a dismissed warning when unavailable storage is unchanged', () => {
+    // given
+    const adapter = createMemoryStorageAdapter()
+    adapter.failReads('unavailable')
+    adapter.failWrites('unavailable')
+    const { persistence } = setup(adapter)
+    persistence.dismissWarning()
+
+    // when
+    persistence.reconcileStorage()
+
+    // then
+    expect(persistence.warning).toBeNull()
+    expect(adapter.writeCount).toBe(0)
+  })
+
+  test('restores a previously saved envelope that disappears from storage', () => {
+    // given
+    const adapter = createMemoryStorageAdapter()
+    const { domain, persistence } = setup(adapter)
+    domain.setFlag('welcome')
+    adapter.values.delete(STORAGE_KEY)
+
+    // when
+    persistence.reconcileStorage()
+
+    // then
+    expect(adapter.writeCount).toBe(2)
+    expect(storedEnvelope(adapter).flags).toEqual({ welcome: true })
+  })
+
+  test('retries unsaved changes on reconcile after storage recovers', () => {
+    // given
+    const adapter = createMemoryStorageAdapter()
+    const { domain, persistence } = setup(adapter)
+    adapter.failWrites('error')
+    domain.setFlag('welcome')
+    adapter.clearFailures()
+
+    // when
+    persistence.reconcileStorage()
+
+    // then
+    expect(persistence.warning).toBeNull()
+    expect(storedEnvelope(adapter).flags).toEqual({ welcome: true })
   })
 })

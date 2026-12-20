@@ -207,6 +207,20 @@ describe('storage', () => {
       expect(adapter.writeCount).toBe(0)
     })
 
+    test('treats unexpected read failures as corrupt without overwriting', () => {
+      // given
+      const adapter = createMemoryStorageAdapter({ [STORAGE_KEY]: 'saved' })
+      adapter.failReads('error')
+
+      // when
+      const result = load(adapter, clock)
+
+      // then
+      expect(result).toMatchObject({ status: 'corrupt' })
+      expect(adapter.writeCount).toBe(0)
+      expect(storedValue(adapter)).toBe('saved')
+    })
+
     test('refuses to overwrite data from a newer schema version', () => {
       // given
       const stored = JSON.stringify({
