@@ -10,6 +10,8 @@ import CustomDrinkView from '@/views/CustomDrinkView.vue'
 import FavoritesView from '@/views/FavoritesView.vue'
 import GraphView from '@/views/GraphView.vue'
 import MainView from '@/views/MainView.vue'
+import ManualEntryView from '@/views/ManualEntryView.vue'
+import ManualTocView from '@/views/ManualTocView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PrefsView from '@/views/PrefsView.vue'
 
@@ -39,6 +41,16 @@ export const routes = [
     path: '/prefs',
     name: 'prefs',
     component: PrefsView,
+  },
+  {
+    path: '/help',
+    name: 'help',
+    component: ManualTocView,
+  },
+  {
+    path: '/help/:slug',
+    name: 'manual-entry',
+    component: ManualEntryView,
   },
   {
     path: '/about',

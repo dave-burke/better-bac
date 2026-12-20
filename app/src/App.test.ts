@@ -81,14 +81,62 @@ describe('App', () => {
       'aria-disabled',
       'true',
     )
-    expect(screen.getByRole('menuitem', { name: 'Help' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: 'Help' })).toHaveAttribute('aria-disabled', 'false')
     expect(screen.getByRole('menuitem', { name: 'About' })).toHaveAttribute(
       'aria-disabled',
       'false',
     )
   })
 
-  test('opens About from the app menu, disables About while there, and returns with Back', async () => {
+  test('opens Help from the app menu, navigates into a topic, and backs out to home', async () => {
+    // given
+    const { user } = await setup({ initialRoute: '/' })
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Help' }))
+
+    // then
+    expect(await screen.findByRole('heading', { name: 'User Manual' })).toBeInTheDocument()
+
+    // when
+    await user.click(screen.getByRole('link', { name: 'Main screen' }))
+
+    // then
+    expect(await screen.findByRole('heading', { name: 'Main screen' })).toBeInTheDocument()
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    // then
+    expect(await screen.findByRole('heading', { name: 'User Manual' })).toBeInTheDocument()
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    // then
+    expect(await screen.findByText('Current Status (Estimated)')).toBeInTheDocument()
+  })
+
+  test('disables the Help menu item while on the User Manual TOC', async () => {
+    // given
+    const { user } = await setup({ initialRoute: '/help' })
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+
+    // then
+    expect(await screen.findByRole('menuitem', { name: 'Help' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(screen.getByRole('menuitem', { name: 'About' })).toHaveAttribute(
+      'aria-disabled',
+      'false',
+    )
+  })
+
+  test('opens About from the app menu and returns with Back', async () => {
     // given
     const { user } = await setup({ initialRoute: '/' })
 
@@ -100,6 +148,17 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'About Better BAC' })).toBeInTheDocument()
 
     // when
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    // then
+    expect(await screen.findByText('Current Status (Estimated)')).toBeInTheDocument()
+  })
+
+  test('disables the About menu item while on the About route', async () => {
+    // given
+    const { user } = await setup({ initialRoute: '/about' })
+
+    // when
     await user.click(screen.getByRole('button', { name: 'More options' }))
 
     // then
@@ -107,13 +166,7 @@ describe('App', () => {
       'aria-disabled',
       'true',
     )
-
-    // when
-    await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'Back' }))
-
-    // then
-    expect(await screen.findByText('Current Status (Estimated)')).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Help' })).toHaveAttribute('aria-disabled', 'false')
   })
 
   test('opens the graph from the main navigation and returns with Back', async () => {

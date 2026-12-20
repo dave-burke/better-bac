@@ -20,6 +20,7 @@ useThemeSync()
 const isReady = computed(() => persistence.startupState === 'ready')
 const isMainRoute = computed(() => route.name === 'home')
 const isPrefsRoute = computed(() => route.name === 'prefs')
+const isHelpRoute = computed(() => route.name === 'help')
 const isAboutRoute = computed(() => route.name === 'about')
 const hasDrinks = computed(() => domain.state.drinks.length > 0)
 
@@ -89,7 +90,13 @@ function clearDrinks() {
               :aria-disabled="item.disabled ?? false"
               @click="item.onSelect"
             />
-            <v-list-item role="menuitem" title="Help" disabled aria-disabled="true" />
+            <v-list-item
+              role="menuitem"
+              title="Help"
+              :disabled="isHelpRoute"
+              :aria-disabled="isHelpRoute"
+              @click="router.push({ name: 'help' })"
+            />
             <v-list-item
               role="menuitem"
               title="About"
