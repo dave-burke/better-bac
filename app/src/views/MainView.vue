@@ -21,7 +21,7 @@ useBacRefresh()
 
 function addDrink() {
   templateStore.clearTemplate()
-  void router.push('/drinks/new')
+  void router.push('/favorites')
 }
 
 function addAgain(drink: Drink) {

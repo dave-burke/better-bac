@@ -173,12 +173,22 @@ describe('CustomDrinkView', () => {
 })
 
 describe('main screen custom drink entry points', () => {
-  test('Add opens a blank custom drink form', async () => {
+  test('Add opens favorites, and Custom drink opens a blank custom drink form', async () => {
     // given
-    const { user, router } = await setup({ initialRoute: '/' })
+    const data = {
+      ...makeDomainData({ now: TEST_NOW }),
+      flags: { 'favDrinks-suggestImport': true },
+    }
+    const { user, router } = await setup({ data, initialRoute: '/' })
 
     // when
     await user.click(screen.getByRole('button', { name: 'Add' }))
+
+    // then
+    await waitFor(() => expect(router.currentRoute.value.path).toBe('/favorites'))
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Custom drink' }))
 
     // then
     await waitFor(() => expect(router.currentRoute.value.path).toBe('/drinks/new'))

@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, type RouterHistory } from 'vue-router'
 import CustomDrinkView from '@/views/CustomDrinkView.vue'
+import FavoritesView from '@/views/FavoritesView.vue'
 import MainView from '@/views/MainView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PrefsView from '@/views/PrefsView.vue'
@@ -14,6 +15,11 @@ export const routes = [
     path: '/drinks/new',
     name: 'drink-new',
     component: CustomDrinkView,
+  },
+  {
+    path: '/favorites',
+    name: 'favorites',
+    component: FavoritesView,
   },
   // Reserved for the in-place drink editing flow.
   {
