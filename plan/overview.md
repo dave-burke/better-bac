@@ -34,8 +34,7 @@ Convert in this order so each stage is runnable and testable.
 
 - [ ] Convert first-time scene — one-time safety disclaimer/onboarding.
 - [ ] Convert about scene.
-- [ ] Convert help scene — links to the user manual and changelog; no support email.
-- [ ] Convert user manual — table of contents, entry template, and all manual entries.
+- [ ] Convert user manual — wire the Help menu item directly to the user manual (table of contents, entry template, and all manual entries; no support email or separate help hub).
 - [ ] Implement alarms and notifications — best-effort scheduling with web notification APIs; notification taps open the main scene (no separate dashboard).
 
 ## Release readiness
@@ -43,10 +42,12 @@ Convert in this order so each stage is runnable and testable.
 - [ ] Verify legacy parity — exercise recalculation, decay, history cleanup, and edge cases against the Mojo app; document intentional differences.
 - [ ] Remove the legacy-parity fixture — replace fixture-driven tests with standalone expected values, keep meaningful domain coverage, and delete `legacy-parity.json`.
 - [ ] Update official drink feed — add `units` (`oz`/`ml`) to `better-bac-drinks.json` on S3 (fixing the three metric-volume entries: Banfi Rosa Regale, Chimay Trappist Red Ale, and Duvel Belgian Golden Ale).
+- [ ] Find and fix dead URLs — audit and update external links across the user manual and about screen.
 - [ ] PWA polish — icons, offline behavior, update flow, and installability.
 - [ ] Accessibility and responsive UI pass.
 - [ ] Deployment — GitHub Pages hosting, release process, and links/retirement plan for the legacy app.
 
 ## Future enhancements
 
+- [ ] implement in-place drink editing
 - [ ] improved calculations (new models, if they exist, calculate and graph absorption curve)
