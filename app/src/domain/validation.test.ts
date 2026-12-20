@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { cmToIn, inToCm, kgToLbs, lbsToKg } from './conversions'
+import { cmToIn, inToCm, kgToLbsWhole, lbsToKg } from './conversions'
 import { createDefaultPrefs } from './defaults'
 import legacy from './fixtures/legacy-parity.json'
 import type { RawPrefs } from './types'
@@ -295,23 +295,24 @@ describe('validation', () => {
       expect(result).toEqual({
         units: 'imperial',
         height: cmToIn(172.7),
-        weight: kgToLbs(81.6),
+        weight: kgToLbsWhole(81.6),
       })
     })
 
-    test('uses valid raw field values and falls back to stored values for invalid ones', () => {
+    test('round-trips whole pounds through metric without drift', () => {
       // given
-      const prefs = { units: 'imperial' as const, height: 68, weight: 180 }
+      const imperial = { units: 'imperial' as const, height: 68, weight: 180 }
 
       // when
-      const result = convertPrefsUnits(prefs, 'metric', {
-        height: '70',
-        weight: 'not-a-number',
-      })
+      const metric = convertPrefsUnits(imperial, 'metric')
+      const roundTripped = convertPrefsUnits(
+        { units: 'metric', height: metric.height, weight: metric.weight },
+        'imperial',
+      )
 
       // then
-      expect(result.height).toBe(inToCm(70))
-      expect(result.weight).toBe(lbsToKg(180))
+      expect(metric.weight).toBe(81.6)
+      expect(roundTripped.weight).toBe(180)
     })
 
     test('clamps converted values to the profile bounds', () => {
@@ -333,10 +334,10 @@ describe('validation', () => {
       const prefs = { units: 'imperial' as const, height: 68, weight: 180 }
 
       // when
-      const result = convertPrefsUnits(prefs, 'imperial', { height: '70', weight: '' })
+      const result = convertPrefsUnits(prefs, 'imperial')
 
       // then
-      expect(result).toEqual({ units: 'imperial', height: 70, weight: 180 })
+      expect(result).toEqual({ units: 'imperial', height: 68, weight: 180 })
     })
   })
 

@@ -21,9 +21,15 @@ const router = useRouter()
 const domain = useDomainStore()
 const persistence = usePersistenceStore()
 
+// Weight is shown as a whole number; metric storage keeps one decimal so
+// converting back to whole pounds stays stable.
+function formatWeight(value: number): string {
+  return String(Math.round(value))
+}
+
 const fields = reactive<Record<PrefsNumericField, string>>({
   height: String(domain.prefs.height),
-  weight: String(domain.prefs.weight),
+  weight: formatWeight(domain.prefs.weight),
   age: String(domain.prefs.age),
   limit: String(domain.prefs.limit),
   historyMaxDays: String(domain.prefs.historyMaxDays),
@@ -91,10 +97,7 @@ function setUnits(value: unknown) {
     return
   }
 
-  const converted = convertPrefsUnits(domain.prefs, targetUnits, {
-    height: fields.height,
-    weight: fields.weight,
-  })
+  const converted = convertPrefsUnits(domain.prefs, targetUnits)
 
   domain.setPrefs({
     units: targetUnits,
@@ -106,7 +109,7 @@ function setUnits(value: unknown) {
     fields.height = String(converted.height)
   }
   if (validatePrefsField('weight', fields.weight).valid) {
-    fields.weight = String(converted.weight)
+    fields.weight = formatWeight(converted.weight)
   }
 }
 

@@ -8,7 +8,7 @@ import { useTheme } from 'vuetify'
 
 import App from '@/App.vue'
 import { calcBacIncrease, calcTimeTo } from '@/domain/bac'
-import { cmToIn, inToCm, kgToLbs, lbsToKg } from '@/domain/conversions'
+import { cmToIn, inToCm, lbsToKg } from '@/domain/conversions'
 import { timeToLimit } from '@/domain/history'
 import { createMemoryStorageAdapter } from '@/persistence/adapter'
 import { createEnvelope } from '@/persistence/snapshot'
@@ -164,7 +164,7 @@ describe('PrefsView', () => {
 
     // then
     expect(textbox('Height (in cm)')).toHaveValue(String(inToCm(68)))
-    expect(textbox('Weight (in kg)')).toHaveValue(String(lbsToKg(180)))
+    expect(textbox('Weight (in kg)')).toHaveValue(String(Math.round(lbsToKg(180))))
     await waitFor(() => {
       expect(storedPrefs(adapter)).toMatchObject({
         units: 'metric',
@@ -178,7 +178,20 @@ describe('PrefsView', () => {
 
     // then
     expect(textbox('Height (in inches)')).toHaveValue(String(cmToIn(inToCm(68))))
-    expect(textbox('Weight (in lbs)')).toHaveValue(String(kgToLbs(lbsToKg(180))))
+    expect(textbox('Weight (in lbs)')).toHaveValue('180')
+  })
+
+  test('rounds stored weight to a whole number for display', async () => {
+    // given
+    const data = makeDomainData({
+      prefs: { units: 'metric', height: 170, weight: 81.6 },
+    })
+
+    // when
+    await setup({ data })
+
+    // then
+    expect(textbox('Weight (in kg)')).toHaveValue('82')
   })
 
   test('keeps blank and invalid fields intact while stored values stay unit-consistent', async () => {

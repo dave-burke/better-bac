@@ -1,4 +1,4 @@
-import { cmToIn, inToCm, kgToLbs, lbsToKg } from './conversions'
+import { cmToIn, inToCm, kgToLbsWhole, lbsToKg } from './conversions'
 import { createDefaultPrefs } from './defaults'
 import type { DrinkDraft, DrinkUnits, Prefs, RawPrefs, UnitSystem } from './types'
 
@@ -136,44 +136,32 @@ export function validatePrefsField(field: PrefsNumericField, raw: unknown): Pref
   return { valid: true, value }
 }
 
-function convertedOrStored(field: PrefsNumericField, raw: unknown, stored: number): number {
-  if (raw === undefined) {
-    return stored
-  }
-  const result = validatePrefsField(field, raw)
-  return result.valid ? result.value : stored
-}
-
 /**
- * Convert profile height and weight to a target unit system. Valid raw form
- * values are used when available; blank or invalid fields fall back to the
- * stored values so the resulting prefs stay unit-consistent without putting
- * NaN into form state. Converted values are clamped to the profile bounds.
+ * Convert profile height and weight to a target unit system. Metric weight
+ * keeps one decimal while imperial weight rounds to whole pounds, so toggling
+ * back and forth does not drift. Converted values are clamped to the profile
+ * bounds.
  */
 export function convertPrefsUnits(
   prefs: Pick<Prefs, 'units' | 'height' | 'weight'>,
   targetUnits: UnitSystem,
-  raw: { height?: unknown; weight?: unknown } = {},
 ): PrefsUnitConversion {
-  const height = convertedOrStored('height', raw.height, prefs.height)
-  const weight = convertedOrStored('weight', raw.weight, prefs.weight)
-
   if (prefs.units === targetUnits) {
-    return { units: targetUnits, height, weight }
+    return { units: targetUnits, height: prefs.height, weight: prefs.weight }
   }
 
   if (targetUnits === 'metric') {
     return {
       units: targetUnits,
-      height: clamp(inToCm(height), HEIGHT_MIN, HEIGHT_MAX),
-      weight: clamp(lbsToKg(weight), WEIGHT_MIN, WEIGHT_MAX),
+      height: clamp(inToCm(prefs.height), HEIGHT_MIN, HEIGHT_MAX),
+      weight: clamp(lbsToKg(prefs.weight), WEIGHT_MIN, WEIGHT_MAX),
     }
   }
 
   return {
     units: targetUnits,
-    height: clamp(cmToIn(height), HEIGHT_MIN, HEIGHT_MAX),
-    weight: clamp(kgToLbs(weight), WEIGHT_MIN, WEIGHT_MAX),
+    height: clamp(cmToIn(prefs.height), HEIGHT_MIN, HEIGHT_MAX),
+    weight: clamp(kgToLbsWhole(prefs.weight), WEIGHT_MIN, WEIGHT_MAX),
   }
 }
 

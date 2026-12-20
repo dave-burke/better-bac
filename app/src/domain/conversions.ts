@@ -22,6 +22,12 @@ export function kgToLbs(kg: number): number {
   return roundOneDecimal(2.2046 * kg)
 }
 
+// Prefs shows whole pounds. Metric weight keeps one decimal via lbsToKg, which
+// is fine enough that converting back to whole pounds does not drift.
+export function kgToLbsWhole(kg: number): number {
+  return Math.round(2.2046 * kg)
+}
+
 // Height
 export function inToCm(inches: number): number {
   return roundOneDecimal(2.54 * inches)
