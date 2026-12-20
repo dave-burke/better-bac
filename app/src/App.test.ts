@@ -54,7 +54,7 @@ async function setup({
 }
 
 describe('App', () => {
-  test('renders the main scene with the shared app bar and disabled action placeholders', async () => {
+  test('renders the main scene with the shared app bar and action placeholders', async () => {
     // given
     const { user } = await setup({ initialRoute: '/' })
 
@@ -63,7 +63,7 @@ describe('App', () => {
     expect(screen.getByText('Current Status (Estimated)')).toBeInTheDocument()
     expect(screen.getByText("Drinks you've had")).toBeInTheDocument()
     expect(screen.getByText('No drinks recorded yet.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Graph' })).toBeDisabled()
 
     // when
