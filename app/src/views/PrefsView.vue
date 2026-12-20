@@ -1,9 +1,17 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { formatTime } from '../domain/formatting'
 import type { CalcMethod, Gender, Theme, UnitSystem } from '../domain/types'
 import { convertPrefsUnits, validatePrefsField, type PrefsNumericField } from '../domain/validation'
+import { bacAlarmsKey } from '../composables/useBacAlarms'
+import {
+  getNotificationPermission,
+  isNotificationSupported,
+  requestNotificationPermission,
+  type NotificationPermissionState,
+} from '../services/notifications'
 import { useDomainStore } from '../stores/domain'
 import { usePersistenceStore } from '../stores/persistence'
 
@@ -20,6 +28,69 @@ const route = useRoute()
 const router = useRouter()
 const domain = useDomainStore()
 const persistence = usePersistenceStore()
+const bacAlarms = inject(bacAlarmsKey, null)
+
+const notificationPermission = ref<NotificationPermissionState>(getNotificationPermission())
+const alarmsSwitchValue = computed(
+  () => domain.prefs.alarms && notificationPermission.value === 'granted',
+)
+const alarmsSwitchDisabled = computed(
+  () => notificationPermission.value === 'unsupported' || notificationPermission.value === 'denied',
+)
+
+function refreshNotificationPermission() {
+  notificationPermission.value = getNotificationPermission()
+}
+
+onMounted(() => {
+  refreshNotificationPermission()
+  document.addEventListener('visibilitychange', refreshNotificationPermission)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', refreshNotificationPermission)
+})
+
+function formatAlarmTime(epochMilliseconds: number): string {
+  return formatTime(Temporal.Instant.fromEpochMilliseconds(epochMilliseconds))
+}
+
+const nextAlarmDescription = computed(() => {
+  const plan = bacAlarms?.plan.value
+  if (!plan) {
+    return ''
+  }
+  const parts: string[] = []
+  if (plan.atLimitAt !== null) {
+    parts.push(`limit at ${formatAlarmTime(plan.atLimitAt)}`)
+  }
+  if (plan.atZeroAt !== null) {
+    parts.push(`zero at ${formatAlarmTime(plan.atZeroAt)}`)
+  }
+  return parts.length > 0 ? `Next: ${parts.join(', ')}.` : ''
+})
+
+const alarmStatus = computed(() => {
+  const permission = notificationPermission.value
+  if (permission === 'unsupported') {
+    return 'Notifications are not supported in this browser.'
+  }
+  if (permission === 'denied') {
+    return domain.prefs.alarms
+      ? 'Alarms are on, but notifications are blocked in your browser settings.'
+      : 'Notifications are blocked in your browser settings.'
+  }
+  if (permission === 'default') {
+    return domain.prefs.alarms
+      ? 'Alarms are on, but notifications require permission. Turn Alarms off and on to grant permission.'
+      : 'Notifications are best-effort while the app is open. Enabling alarms will ask for permission.'
+  }
+  if (!domain.prefs.alarms) {
+    return 'Alarms are off. Notifications are best-effort while the app is open.'
+  }
+  const next = nextAlarmDescription.value
+  return `Alarms are on. Notifications are best-effort while the app is open.${next ? ` ${next}` : ''}`
+})
 
 // Weight is shown as a whole number; metric storage keeps one decimal so
 // converting back to whole pounds stays stable.
@@ -81,10 +152,37 @@ function setAppearance(value: unknown) {
   }
 }
 
-function setAlarms(value: unknown) {
-  if (typeof value === 'boolean') {
-    domain.setPrefs({ alarms: value })
+async function setAlarms(value: unknown) {
+  if (typeof value !== 'boolean') {
+    return
   }
+
+  if (!value) {
+    domain.setPrefs({ alarms: false })
+    bacAlarms?.reschedule()
+    return
+  }
+
+  if (!isNotificationSupported()) {
+    notificationPermission.value = 'unsupported'
+    domain.setPrefs({ alarms: false })
+    return
+  }
+
+  // Request permission directly from the toggle gesture; browsers reject
+  // prompts that are not tied to user activation.
+  let next = getNotificationPermission()
+  if (next === 'default') {
+    try {
+      next = await requestNotificationPermission()
+    } catch {
+      next = getNotificationPermission()
+    }
+    notificationPermission.value = next
+  }
+
+  domain.setPrefs({ alarms: next === 'granted' })
+  bacAlarms?.reschedule()
 }
 
 function setUnits(value: unknown) {
@@ -263,12 +361,14 @@ function done() {
 
         <v-switch
           class="mt-2"
-          :model-value="domain.prefs.alarms"
+          :model-value="alarmsSwitchValue"
+          :disabled="alarmsSwitchDisabled"
           label="Alarms"
           color="primary"
           hide-details
           @update:model-value="setAlarms"
         />
+        <div class="text-body-small mt-1" aria-live="polite">{{ alarmStatus }}</div>
       </v-card-text>
     </v-card>
 

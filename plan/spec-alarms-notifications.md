@@ -84,30 +84,30 @@ Notify users on a best-effort basis when their estimated BAC reaches their confi
 
 ## Implementation plan
 
-- [ ] Update `createDefaultPrefs()` in `app/src/domain/defaults.ts` to default `alarms: false`, and update `app/src/domain/defaults.test.ts` (keeping `legacy-parity.json` untouched, mirroring the existing `theme: 'system'` override).
-- [ ] Implement pure alarm domain logic in `app/src/domain/alarms.ts`:
+- [x] Update `createDefaultPrefs()` in `app/src/domain/defaults.ts` to default `alarms: false`, and update `app/src/domain/defaults.test.ts` (keeping `legacy-parity.json` untouched, mirroring the existing `theme: 'system'` override).
+- [x] Implement pure alarm domain logic in `app/src/domain/alarms.ts`:
   - `computeAlarmPlan(state, prefs, clock)` enforcing `MIN_ALARM_LEAD_MINUTES = 5`, `prefs.alarms`, and `prefs.limit > 0`.
   - `buildAlarmNotification(kind, prefs)` returning title, body, and deterministic `tag`.
-- [ ] Add a thin, testable browser notification service (e.g., `app/src/services/notifications.ts`) encapsulating:
+- [x] Add a thin, testable browser notification service (e.g., `app/src/services/notifications.ts`) encapsulating:
   - Feature detection (`isNotificationSupported()`), permission reading (`getNotificationPermission()`), and gesture-triggered permission requests (`requestNotificationPermission()`).
   - Delivery via `navigator.serviceWorker.ready` -> `registration.showNotification(...)` with fallback to `new Notification(...)` and click-to-focus/navigate to `/`.
-- [ ] Add a Service Worker notification-click script (e.g., `app/public/sw-notifications.js` loaded via `workbox.importScripts` in `app/vite.config.ts`, or `injectManifest` if preferred) handling `notificationclick` to close the notification and focus/navigate an existing client or open `/`.
-- [ ] Build a lightweight Pinia store or composable (`app/src/composables/useBacAlarms.ts`) mounted in `App.vue`:
+- [x] Add a Service Worker notification-click script (e.g., `app/public/sw-notifications.js` loaded via `workbox.importScripts` in `app/vite.config.ts`, or `injectManifest` if preferred) handling `notificationclick` to close the notification and focus/navigate an existing client or open `/`.
+- [x] Build a lightweight Pinia store or composable (`app/src/composables/useBacAlarms.ts`) mounted in `App.vue`:
   - Watch structural changes (`drinks` additions/deletions/edits, calculation/limit prefs, `prefs.alarms`, and permission grant) to compute and schedule/clear timers without letting 30-second decay `refreshBac()` ticks cancel approaching alarms.
   - Handle `visibilitychange` catch-up for in-session alarms whose target passed while the tab was backgrounded/throttled, firing each alarm at most once.
   - Emit/expose an active in-app alert message so `App.vue` can show a non-intrusive snackbar when an alarm fires while the tab is visible.
   - Expose current scheduled alarm timestamps so `PrefsView.vue` can display helpful status.
-- [ ] Enhance the **Alarms** section of `app/src/views/PrefsView.vue`:
+- [x] Enhance the **Alarms** section of `app/src/views/PrefsView.vue`:
   - On toggling **Alarms** ON from `'default'`, request `Notification` permission; persist `alarms: true` only when granted, otherwise leave `alarms: false`.
   - Render contextual status/helper text for unsupported, `'denied'`, `'default'`, `'granted'`, and externally-revoked states.
-- [ ] Add unit tests in `app/src/domain/alarms.test.ts` covering:
+- [x] Add unit tests in `app/src/domain/alarms.test.ts` covering:
   - `prefs.alarms === false` returning both `null`.
   - Sober state (`bac === 0`) returning both `null`.
   - `timeToLimit` / `timeToZero` at `0`, `<= 5` minutes (cleared/`null`), and `> 5` minutes (exact target epoch ms).
   - `bac <= prefs.limit` scheduling only `atZero` (when `> 5` min) and not `atLimit`.
   - `prefs.limit === 0` omitting `atLimit` while still scheduling `atZero`.
   - Notification title, body formatting, and deterministic tags.
-- [ ] Add composable and component tests using Vitest fake timers covering:
+- [x] Add composable and component tests using Vitest fake timers covering:
   - Adding a drink schedules `atLimit` and `atZero` timers; advancing timers fires each notification with expected title/body/tag.
   - Running 30-second `refreshBac()` ticks as time remaining drops below 5 minutes does **not** cancel an already-scheduled alarm.
   - Deleting a drink, clearing all drinks, changing `prefs.limit`, or toggling `prefs.alarms` off cancels/reschedules timers accurately.
@@ -117,13 +117,13 @@ Notify users on a best-effort basis when their estimated BAC reaches their confi
 
 ## Acceptance criteria
 
-- [ ] Fresh default preferences have `prefs.alarms === false`, and toggling **Alarms** ON in `/prefs` prompts for browser notification permission on first toggle—enabling alarms only if granted and keeping the switch off if denied or dismissed.
-- [ ] With `prefs.alarms` enabled and notification permission granted, adding drinks above `prefs.limit` (with `> 5` minutes to target) schedules notifications for reaching `prefs.limit` and `0.00`; 30-second decay updates do not cancel those approaching alarms.
-- [ ] No alarm is scheduled when `prefs.alarms` is off, when BAC is `0`, or when the time to target is `<= 5` minutes at scheduling time; deleting drinks, clearing all drinks, changing `prefs.limit`/profile prefs, or turning alarms off immediately reschedules or clears active timers.
-- [ ] When an alarm fires, a web notification is delivered (via `ServiceWorkerRegistration.showNotification` when available, with `Notification` fallback) and tapping it focuses or opens Better BAC at `/`; when the app is visible, an in-app notification banner is also shown.
-- [ ] Returning to a visible tab after a scheduled in-session alarm's target time passed while backgrounded catches up and fires the notification once without duplicates.
-- [ ] `PrefsView.vue` displays clear, accurate status for unsupported, default, granted, denied, and externally-revoked permission states, and never calls `Notification.requestPermission()` without a user gesture.
-- [ ] All unit/component tests, type-check, lint, format check, and production build pass (including verifying the built service worker includes the `notificationclick` handler).
+- [x] Fresh default preferences have `prefs.alarms === false`, and toggling **Alarms** ON in `/prefs` prompts for browser notification permission on first toggle—enabling alarms only if granted and keeping the switch off if denied or dismissed.
+- [x] With `prefs.alarms` enabled and notification permission granted, adding drinks above `prefs.limit` (with `> 5` minutes to target) schedules notifications for reaching `prefs.limit` and `0.00`; 30-second decay updates do not cancel those approaching alarms.
+- [x] No alarm is scheduled when `prefs.alarms` is off, when BAC is `0`, or when the time to target is `<= 5` minutes at scheduling time; deleting drinks, clearing all drinks, changing `prefs.limit`/profile prefs, or turning alarms off immediately reschedules or clears active timers.
+- [x] When an alarm fires, a web notification is delivered (via `ServiceWorkerRegistration.showNotification` when available, with `Notification` fallback) and tapping it focuses or opens Better BAC at `/`; when the app is visible, an in-app notification banner is also shown.
+- [x] Returning to a visible tab after a scheduled in-session alarm's target time passed while backgrounded catches up and fires the notification once without duplicates.
+- [x] `PrefsView.vue` displays clear, accurate status for unsupported, default, granted, denied, and externally-revoked permission states, and never calls `Notification.requestPermission()` without a user gesture.
+- [x] All unit/component tests, type-check, lint, format check, and production build pass (including verifying the built service worker includes the `notificationclick` handler).
 
 ## Verification
 

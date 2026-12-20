@@ -4,6 +4,7 @@ import { useRoute, useRouter, RouterView } from 'vue-router'
 
 import ClearDrinksDialog from './components/ClearDrinksDialog.vue'
 import PersistenceGate from './components/PersistenceGate.vue'
+import { bacAlarmsKey, useBacAlarms } from './composables/useBacAlarms'
 import { overflowMenuRegistryKey, type OverflowMenuItem } from './composables/useOverflowMenu'
 import { useThemeSync } from './composables/useThemeSync'
 import { WELCOME_SEEN_FLAG } from './domain/flags'
@@ -22,6 +23,10 @@ const clearDialogVisible = ref(false)
 useThemeSync()
 
 const isReady = computed(() => persistence.startupState === 'ready')
+const bacAlarms = useBacAlarms({ enabled: () => isReady.value })
+const { activeAlert: alarmAlert, dismissAlert } = bacAlarms
+provide(bacAlarmsKey, bacAlarms)
+
 const isMainRoute = computed(() => route.name === 'home')
 const isPrefsRoute = computed(() => route.name === 'prefs')
 const isWelcomeRoute = computed(() => route.name === 'welcome')
@@ -77,6 +82,12 @@ watch(
 function clearDrinks() {
   domain.clearDrinks()
   clearDialogVisible.value = false
+}
+
+function handleAlarmSnackbar(visible: boolean) {
+  if (!visible) {
+    dismissAlert()
+  }
 }
 </script>
 
@@ -142,5 +153,18 @@ function clearDrinks() {
     </v-main>
 
     <ClearDrinksDialog v-if="isReady" v-model="clearDialogVisible" @confirm="clearDrinks" />
+
+    <v-snackbar
+      :model-value="alarmAlert !== null"
+      :timeout="10000"
+      location="top"
+      role="status"
+      @update:model-value="handleAlarmSnackbar"
+    >
+      {{ alarmAlert?.body }}
+      <template #actions>
+        <v-btn variant="text" @click="dismissAlert">Dismiss</v-btn>
+      </template>
+    </v-snackbar>
   </v-app>
 </template>

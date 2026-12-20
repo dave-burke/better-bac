@@ -21,7 +21,7 @@ export function createDefaultPrefs(): Prefs {
     theme: 'system',
     historyMaxDays: 7,
     historyMaxLength: 30,
-    alarms: true,
+    alarms: false,
     customDrinkUrl: '',
     importNew: true,
     importUpdated: true,

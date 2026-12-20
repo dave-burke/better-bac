@@ -26,7 +26,7 @@ describe('defaults', () => {
     expect(state).toEqual(legacy.defaults.state)
   })
 
-  test('creates legacy prefs plus the system theme', () => {
+  test('creates legacy prefs plus the system theme and opt-in alarms', () => {
     // given
     const legacyPrefs = legacy.defaults.prefs
 
@@ -34,7 +34,7 @@ describe('defaults', () => {
     const prefs = createDefaultPrefs()
 
     // then
-    expect(prefs).toEqual({ ...legacyPrefs, theme: 'system' })
+    expect(prefs).toEqual({ ...legacyPrefs, theme: 'system', alarms: false })
   })
 
   test('creates the five generic favorite drinks', () => {
