@@ -16,9 +16,17 @@ Rewrite the legacy webOS Mojo app in `mojo/` as a Progressive Web App in `app/`.
 
 Convert in this order so each stage is runnable and testable.
 
+### Wave 1
+
 - [ ] Convert main scene — current BAC/status, drink list with history dividers, swipe/delete, clear-all, and 30s refresh; testable with seeded state.
+
+### Wave 2
+
 - [ ] Convert custom drink scene — add/edit drink, unit toggle, time picker, live BAC/time preview, and validation; completes the add-drink loop so the app is minimally usable.
 - [ ] Convert prefs scene — profile, units, calc method, history limits, and alarms; unit conversion and persistence make BAC results meaningful.
+
+### Wave 3
+
 - [ ] Convert favorite drinks scene — searchable saved drinks, tap-to-add, delete, import (web/custom URL/file picker), export via save dialog, and the import dialogs.
 - [ ] Convert graph scene — BAC-over-time chart with 12h/24h/all ranges.
 
@@ -35,6 +43,11 @@ Convert in this order so each stage is runnable and testable.
 
 - [ ] Verify legacy parity — exercise recalculation, decay, history cleanup, and edge cases against the Mojo app; document intentional differences.
 - [ ] Remove the legacy-parity fixture — replace fixture-driven tests with standalone expected values, keep meaningful domain coverage, and delete `legacy-parity.json`.
+- [ ] Update official drink feed — add `units` (`oz`/`ml`) to `better-bac-drinks.json` on S3 (fixing the three metric-volume entries: Banfi Rosa Regale, Chimay Trappist Red Ale, and Duvel Belgian Golden Ale).
 - [ ] PWA polish — icons, offline behavior, update flow, and installability.
 - [ ] Accessibility and responsive UI pass.
 - [ ] Deployment — GitHub Pages hosting, release process, and links/retirement plan for the legacy app.
+
+## Future enhancements
+
+- [ ] improved calculations (new models, if they exist, calculate and graph absorption curve)
