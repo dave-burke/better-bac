@@ -14,7 +14,7 @@ import {
   removeDrink,
   updateStatus,
 } from '../domain/engine'
-import { upsertFavorite } from '../domain/favorites'
+import { pruneFavorites, sortFavorites, upsertFavorite } from '../domain/favorites'
 import type { Drink, DrinkDraft, FavoriteDrink, Prefs, RawPrefs } from '../domain/types'
 import { normalizePrefs, validatePrefsField, type ValidationIssue } from '../domain/validation'
 import { copyDomainData } from '../persistence/snapshot'
@@ -244,6 +244,41 @@ export const useDomainStore = defineStore('domain', {
         if (Number.isInteger(index) && index >= 0 && index < state.favDrinks.length) {
           state.favDrinks.splice(index, 1)
         }
+      })
+    },
+
+    removeFavoriteByName(name: string) {
+      this.$patch((state) => {
+        state.favDrinks = state.favDrinks.filter((favorite) => favorite.name !== name)
+      })
+    },
+
+    /** Restore a deleted favorite, replacing any entry with the same name. */
+    restoreFavorite(favorite: FavoriteDrink) {
+      this.$patch((state) => {
+        const remaining = state.favDrinks.filter((entry) => entry.name !== favorite.name)
+        state.favDrinks = pruneFavorites(sortFavorites([...remaining, { ...favorite }]))
+      })
+    },
+
+    /**
+     * Save an import and the review-dialog choices together so persistence
+     * writes the favorites and preferences as one update.
+     */
+    applyFavoriteImport(
+      favorites: FavoriteDrink[],
+      importPrefs: { importNew: boolean; importUpdated: boolean },
+    ) {
+      this.$patch((state) => {
+        state.favDrinks = pruneFavorites(sortFavorites(favorites))
+        state.prefs.importNew = importPrefs.importNew
+        state.prefs.importUpdated = importPrefs.importUpdated
+      })
+    },
+
+    clearFavorites() {
+      this.$patch((state) => {
+        state.favDrinks = []
       })
     },
 
