@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createPinia } from 'pinia'
 import { defineComponent, h, nextTick } from 'vue'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { createMemoryHistory } from 'vue-router'
 import { VApp } from 'vuetify/components'
 
 import { REFRESH_INTERVAL_MS } from '../composables/useBacRefresh'
@@ -11,6 +12,7 @@ import { createMemoryStorageAdapter } from '../persistence/adapter'
 import { createEnvelope } from '../persistence/snapshot'
 import { STORAGE_KEY, type DomainData } from '../persistence/types'
 import { createAppVuetify } from '../plugins/vuetify'
+import { createAppRouter } from '../router'
 import { initializePersistence } from '../stores/persistence'
 import { makeDomainData, makeDrink, TEST_NOW } from '../test/fixtures'
 import MainView from './MainView.vue'
@@ -19,7 +21,7 @@ const MainViewHarness = defineComponent({
   setup: () => () => h(VApp, null, { default: () => h(MainView) }),
 })
 
-function setup({
+async function setup({
   data = makeDomainData(),
   now = Temporal.Now.instant().epochMilliseconds,
   fakeTime = false,
@@ -45,13 +47,17 @@ function setup({
     requestPersistentStorage: async () => false,
   })
 
+  const router = createAppRouter(createMemoryHistory())
+  await router.push('/')
+  await router.isReady()
+
   render(MainViewHarness, {
     global: {
-      plugins: [pinia, createAppVuetify()],
+      plugins: [pinia, createAppVuetify(), router],
     },
   })
 
-  return { user, adapter, pinia }
+  return { user, adapter, pinia, router }
 }
 
 function storedDrinks(adapter: ReturnType<typeof createMemoryStorageAdapter>) {
@@ -70,7 +76,7 @@ afterEach(() => {
 describe('MainView', () => {
   test('shows current estimated BAC and time estimates, including the at-limit state', async () => {
     // given
-    const now = Temporal.Now.instant().epochMilliseconds
+    const now = TEST_NOW
     const data = makeDomainData({
       now,
       drinks: [makeDrink({ name: 'Beer', bac: 0.03, origBac: 0.03, time: now - 600_000 })],
@@ -79,7 +85,7 @@ describe('MainView', () => {
     })
 
     // when
-    setup({ data, now })
+    await setup({ data, now, fakeTime: true })
 
     // then
     expect(screen.getByText('Current Status (Estimated)')).toBeInTheDocument()
@@ -91,7 +97,7 @@ describe('MainView', () => {
     expect(screen.getByText('At or above your limit')).toBeInTheDocument()
   })
 
-  test('renders status dividers, formatted drink details, and omits time left for history', () => {
+  test('renders status dividers, formatted drink details, and omits time left for history', async () => {
     // given
     const now = Temporal.Now.instant().epochMilliseconds
     const fresh = makeDrink({
@@ -122,7 +128,7 @@ describe('MainView', () => {
     const data = makeDomainData({ now, drinks: [fresh, processing, finished], bac: 0.03 })
 
     // when
-    setup({ data, now })
+    await setup({ data, now })
 
     // then
     expect(screen.getByText('In your system')).toBeInTheDocument()
@@ -166,7 +172,7 @@ describe('MainView', () => {
         time: now - 10_800_000,
       }),
     ]
-    const { user, adapter } = setup({
+    const { user, adapter } = await setup({
       data: makeDomainData({ now, drinks, bac: 0.03 }),
       now,
     })
@@ -175,7 +181,7 @@ describe('MainView', () => {
     await user.click(screen.getByRole('button', { name: 'Actions for Processing Wine' }))
 
     // then
-    expect(await screen.findByRole('menuitem', { name: 'Add again' })).toHaveAttribute(
+    expect(await screen.findByRole('menuitem', { name: 'Add again' })).not.toHaveAttribute(
       'aria-disabled',
       'true',
     )
@@ -227,7 +233,7 @@ describe('MainView', () => {
     })
 
     // when
-    setup({ data, now })
+    await setup({ data, now })
     await nextTick()
 
     // then
@@ -256,7 +262,7 @@ describe('MainView', () => {
     })
 
     // when
-    setup({ data, now })
+    await setup({ data, now })
     await nextTick()
 
     // then
@@ -272,7 +278,7 @@ describe('MainView', () => {
       drinks: [makeDrink({ name: 'Beer', bac: 0.02, origBac: 0.02, time: TEST_NOW - 3_600_000 })],
       bac: 0.02,
     })
-    setup({ data, now: TEST_NOW, fakeTime: true })
+    await setup({ data, now: TEST_NOW, fakeTime: true })
     expect(screen.getByText('0.02')).toBeInTheDocument()
 
     // when
@@ -283,9 +289,9 @@ describe('MainView', () => {
     expect(screen.getByText('0.0199')).toBeInTheDocument()
   })
 
-  test('does not write to storage while already sober', () => {
+  test('does not write to storage while already sober', async () => {
     // given
-    const { adapter } = setup({
+    const { adapter } = await setup({
       now: TEST_NOW,
       fakeTime: true,
       seedStorage: false,

@@ -60,6 +60,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
   const storedVersion = ref<number | null>(null)
   const supportedVersion = ref(CURRENT_SCHEMA_VERSION)
   const hydrated = ref(false)
+  const needsProfileSetup = ref(false)
 
   let pinia: Pinia | null = null
   let adapter: StorageAdapter | null = null
@@ -183,6 +184,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
     warning.value = null
     storedVersion.value = null
     hydrated.value = false
+    needsProfileSetup.value = false
     writeBlocked = false
     hasStoredData = false
     hasUnsavedChanges = false
@@ -202,6 +204,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
         const current = currentDomain()
         current?.hydrate(result.data)
         startupState.value = 'ready'
+        needsProfileSetup.value = true
         attachSubscription()
         requestPersistentStorageSafely()
         break
@@ -212,6 +215,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
         storedVersion.value = result.storedVersion
         hasStoredData = true
         startupState.value = 'ready'
+        needsProfileSetup.value = false
         attachSubscription()
         if (result.migrated) {
           persistFromMemory()
@@ -223,6 +227,7 @@ export const usePersistenceStore = defineStore('persistence', () => {
         const current = currentDomain()
         current?.hydrate(result.data)
         startupState.value = 'ready'
+        needsProfileSetup.value = true
         attachSubscription()
         warning.value = { kind: 'unavailable', message: UNAVAILABLE_MESSAGE }
         break
@@ -256,9 +261,21 @@ export const usePersistenceStore = defineStore('persistence', () => {
     hasStoredData = true
     current.hydrate(fresh)
     startupState.value = 'ready'
+    needsProfileSetup.value = true
     attachSubscription()
     persistFromMemory()
     requestPersistentStorageSafely()
+  }
+
+  /**
+   * Finish first-run profile setup. Writes the in-memory prefs when no
+   * envelope has been stored yet so the next launch opens the main scene.
+   */
+  function completeProfileSetup() {
+    needsProfileSetup.value = false
+    if (!hasStoredData) {
+      persistFromMemory()
+    }
   }
 
   /** Leave corrupt stored data untouched and stop startup. */
@@ -329,8 +346,10 @@ export const usePersistenceStore = defineStore('persistence', () => {
     storedVersion,
     supportedVersion,
     hydrated,
+    needsProfileSetup,
     initialize,
     confirmOverwriteWithDefaults,
+    completeProfileSetup,
     haltStartup,
     reconcileStorage,
     dismissWarning,

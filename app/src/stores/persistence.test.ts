@@ -381,4 +381,88 @@ describe('persistence store', () => {
     expect(persistence.warning).toBeNull()
     expect(storedEnvelope(adapter).flags).toEqual({ welcome: true })
   })
+
+  test('marks fresh defaults for profile setup and persists when setup completes', () => {
+    // given
+    const adapter = createMemoryStorageAdapter()
+    const { persistence } = setup(adapter)
+    expect(persistence.needsProfileSetup).toBe(true)
+    expect(adapter.writeCount).toBe(0)
+
+    // when
+    persistence.completeProfileSetup()
+
+    // then
+    expect(persistence.needsProfileSetup).toBe(false)
+    expect(adapter.writeCount).toBe(1)
+
+    // when the next launch loads the stored envelope
+    const next = setup(adapter)
+
+    // then
+    expect(next.persistence.startupState).toBe('ready')
+    expect(next.persistence.needsProfileSetup).toBe(false)
+  })
+
+  test('does not require profile setup when stored data loads', () => {
+    // given
+    const adapter = seed(createDefaultDomainData(fixedClock(NOW)))
+
+    // when
+    const { persistence } = setup(adapter)
+
+    // then
+    expect(persistence.needsProfileSetup).toBe(false)
+  })
+
+  test('requires profile setup after a confirmed corrupt-data reset', () => {
+    // given
+    const adapter = createMemoryStorageAdapter({ [STORAGE_KEY]: '{bad json' })
+    const { persistence } = setup(adapter)
+    expect(persistence.needsProfileSetup).toBe(false)
+
+    // when
+    persistence.confirmOverwriteWithDefaults()
+
+    // then
+    expect(persistence.needsProfileSetup).toBe(true)
+    expect(adapter.writeCount).toBe(1)
+
+    // when
+    persistence.completeProfileSetup()
+
+    // then
+    expect(persistence.needsProfileSetup).toBe(false)
+    expect(adapter.writeCount).toBe(1)
+  })
+
+  test('persists a prefs change and drink recalculation with one write', () => {
+    // given
+    const data = createDefaultDomainData(fixedClock(NOW))
+    data.state.drinks = [
+      {
+        name: 'Beer',
+        abv: 5,
+        vol: 16,
+        units: 'oz',
+        bac: 0.02,
+        origBac: 0.02,
+        bacWhenAdded: 0,
+        time: NOW - 600_000,
+      },
+    ]
+    data.state.bac = 0.02
+    const adapter = seed(data)
+    const { domain } = setup(adapter)
+
+    // when
+    domain.setPrefs({ weight: 220 }, fixedClock(NOW))
+
+    // then
+    expect(adapter.writeCount).toBe(1)
+    const envelope = storedEnvelope(adapter)
+    expect((envelope.prefs as { weight: number }).weight).toBe(220)
+    const drinks = (envelope.state as { drinks: Array<{ origBac: number }> }).drinks
+    expect(drinks[0]?.origBac).not.toBe(0.02)
+  })
 })

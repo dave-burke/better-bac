@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 
-import { systemClock, type Clock } from '../domain/clock'
+import { clockMillis, systemClock, type Clock } from '../domain/clock'
 import { createDefaults } from '../domain/defaults'
 import {
   addDrink as addDrinkToState,
@@ -9,14 +9,51 @@ import {
   findHistoryCleanPoint,
   insertDrink,
   recalculate,
+  recalculateForPrefs,
   refresh,
   removeDrink,
   updateStatus,
 } from '../domain/engine'
+import { upsertFavorite } from '../domain/favorites'
 import type { Drink, DrinkDraft, FavoriteDrink, Prefs, RawPrefs } from '../domain/types'
-import { normalizePrefs } from '../domain/validation'
+import { normalizePrefs, validatePrefsField, type ValidationIssue } from '../domain/validation'
 import { copyDomainData } from '../persistence/snapshot'
 import type { DomainData } from '../persistence/types'
+
+const NUMERIC_PREF_FIELDS = [
+  'height',
+  'weight',
+  'age',
+  'limit',
+  'historyMaxDays',
+  'historyMaxLength',
+] as const
+
+const CALCULATION_PREF_FIELDS = ['gender', 'height', 'weight', 'age', 'units', 'calc'] as const
+
+type ValidatedPrefsUpdate = Partial<
+  Pick<
+    Prefs,
+    | 'gender'
+    | 'height'
+    | 'weight'
+    | 'age'
+    | 'limit'
+    | 'units'
+    | 'calc'
+    | 'theme'
+    | 'historyMaxDays'
+    | 'historyMaxLength'
+    | 'alarms'
+    | 'customDrinkUrl'
+    | 'importNew'
+    | 'importUpdated'
+  >
+>
+
+function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
+  return typeof value === 'string' && allowed.includes(value as T)
+}
 
 /**
  * Authoritative in-memory domain state. It contains only data that belongs in
@@ -56,6 +93,16 @@ export const useDomainStore = defineStore('domain', {
       this.$patch((state) => {
         const drink = createDrink(state.prefs, draft, clock)
         addDrinkToState(state.state, drink, clock)
+      })
+    },
+
+    /** Log a drink and upsert its favorite in one patch so persistence writes once. */
+    logDrink(draft: DrinkDraft, clock: Clock = systemClock) {
+      const now = clockMillis(clock)
+      this.$patch((state) => {
+        const drink = createDrink(state.prefs, { ...draft, time: draft.time ?? now }, clock)
+        addDrinkToState(state.state, drink, clock)
+        state.favDrinks = upsertFavorite(state.favDrinks, draft, now)
       })
     },
 
@@ -107,6 +154,71 @@ export const useDomainStore = defineStore('domain', {
       this.$patch((state) => {
         state.prefs = normalizePrefs(raw, state.prefs).values
       })
+    },
+
+    /**
+     * Merge valid preference updates and, when calculation inputs changed,
+     * recompute existing drinks in the same patch so persistence writes once.
+     * Invalid numeric fields are reported and left at their last valid value.
+     */
+    setPrefs(partial: RawPrefs, clock: Clock = systemClock): ValidationIssue[] {
+      const candidate = partial as Record<string, unknown>
+      const updates: ValidatedPrefsUpdate = {}
+      const issues: ValidationIssue[] = []
+
+      for (const field of NUMERIC_PREF_FIELDS) {
+        if (!(field in candidate) || candidate[field] === undefined) {
+          continue
+        }
+        const result = validatePrefsField(field, candidate[field])
+        if (result.valid) {
+          updates[field] = result.value
+        } else {
+          issues.push(result.issue)
+        }
+      }
+
+      if (isOneOf(candidate.gender, ['m', 'f'] as const)) {
+        updates.gender = candidate.gender
+      }
+      if (isOneOf(candidate.units, ['imperial', 'metric'] as const)) {
+        updates.units = candidate.units
+      }
+      if (isOneOf(candidate.calc, ['widmark', 'watson'] as const)) {
+        updates.calc = candidate.calc
+      }
+      if (isOneOf(candidate.theme, ['system', 'light', 'dark', 'mojo'] as const)) {
+        updates.theme = candidate.theme
+      }
+      if (typeof candidate.alarms === 'boolean') {
+        updates.alarms = candidate.alarms
+      }
+      if (typeof candidate.customDrinkUrl === 'string') {
+        updates.customDrinkUrl = candidate.customDrinkUrl
+      }
+      if (typeof candidate.importNew === 'boolean') {
+        updates.importNew = candidate.importNew
+      }
+      if (typeof candidate.importUpdated === 'boolean') {
+        updates.importUpdated = candidate.importUpdated
+      }
+
+      const calculationChanged = CALCULATION_PREF_FIELDS.some(
+        (field) => field in updates && updates[field] !== this.prefs[field],
+      )
+
+      if (Object.keys(updates).length === 0) {
+        return issues
+      }
+
+      this.$patch((state) => {
+        Object.assign(state.prefs, updates)
+        if (calculationChanged && state.state.drinks.length > 0) {
+          recalculateForPrefs(state.state, state.prefs, clock)
+        }
+      })
+
+      return issues
     },
 
     replacePrefs(prefs: Prefs) {

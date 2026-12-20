@@ -1,20 +1,35 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRoute, RouterView } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter, RouterView } from 'vue-router'
 
 import ClearDrinksDialog from './components/ClearDrinksDialog.vue'
 import PersistenceGate from './components/PersistenceGate.vue'
+import { useThemeSync } from './composables/useThemeSync'
 import { useDomainStore } from './stores/domain'
 import { usePersistenceStore } from './stores/persistence'
 
 const route = useRoute()
+const router = useRouter()
 const domain = useDomainStore()
 const persistence = usePersistenceStore()
 const clearDialogVisible = ref(false)
 
+useThemeSync()
+
 const isReady = computed(() => persistence.startupState === 'ready')
 const isMainRoute = computed(() => route.name === 'home')
+const isPrefsRoute = computed(() => route.name === 'prefs')
 const hasDrinks = computed(() => domain.state.drinks.length > 0)
+
+watch(
+  [() => persistence.startupState, () => persistence.needsProfileSetup, () => route.name],
+  ([startupState, needsProfileSetup, routeName]) => {
+    if (startupState === 'ready' && needsProfileSetup && routeName === 'home') {
+      void router.replace({ name: 'prefs' })
+    }
+  },
+  { immediate: true },
+)
 
 function clearDrinks() {
   domain.clearDrinks()
@@ -34,7 +49,13 @@ function clearDrinks() {
           </template>
 
           <v-list role="menu" aria-label="App menu">
-            <v-list-item role="menuitem" title="Preferences" disabled aria-disabled="true" />
+            <v-list-item
+              role="menuitem"
+              title="Preferences"
+              :disabled="isPrefsRoute"
+              :aria-disabled="isPrefsRoute"
+              @click="router.push({ name: 'prefs' })"
+            />
             <v-list-item
               v-if="isMainRoute"
               role="menuitem"

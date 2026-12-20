@@ -81,6 +81,18 @@ export function getTimeSinceLastUpdate(state: BacState, clock: Clock): number {
   return milliseconds
 }
 
+/**
+ * Recompute drink contributions after profile or formula changes, then replay
+ * the drink timeline so current BAC, statuses, and time estimates stay in sync.
+ */
+export function recalculateForPrefs(state: BacState, prefs: Prefs, clock: Clock): void {
+  for (const drink of state.drinks) {
+    drink.origBac = calcBacIncrease(prefs, drink)
+  }
+  recalculate(state, clock)
+  updateStatus(state)
+}
+
 export function recalculate(state: BacState, clock: Clock): void {
   if (state.drinks.length === 0) {
     state.bac = 0
