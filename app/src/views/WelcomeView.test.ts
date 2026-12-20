@@ -16,6 +16,7 @@ import { initializePersistence, usePersistenceStore } from '@/stores/persistence
 import { makeDomainData, TEST_NOW } from '@/test/fixtures'
 
 const CONTINUE_LABEL = "Ok, I've read this. Let's continue..."
+const ONE_SECOND_MS = 1_000
 
 async function setup({
   data,
@@ -110,6 +111,37 @@ describe('WelcomeView', () => {
     expect(continueButton).toBeEnabled()
   })
 
+  test('counts down while Continue is disabled', async () => {
+    // given
+    await setup({ emptyStorage: true, initialRoute: '/' })
+    expect(await screen.findByRole('heading', { name: /This is important!/ })).toBeInTheDocument()
+    const continueButton = screen.getByRole('button', { name: CONTINUE_LABEL })
+
+    // then
+    expect(screen.getByText('You can continue in 5 seconds.')).toBeInTheDocument()
+    expect(continueButton).toBeDisabled()
+
+    // when
+    await vi.advanceTimersByTimeAsync(ONE_SECOND_MS)
+
+    // then
+    expect(screen.getByText('You can continue in 4 seconds.')).toBeInTheDocument()
+
+    // when
+    await vi.advanceTimersByTimeAsync(3 * ONE_SECOND_MS)
+
+    // then
+    expect(screen.getByText('You can continue in 1 second.')).toBeInTheDocument()
+    expect(continueButton).toBeDisabled()
+
+    // when
+    await vi.advanceTimersByTimeAsync(ONE_SECOND_MS)
+
+    // then
+    expect(screen.queryByText(/You can continue in/)).not.toBeInTheDocument()
+    expect(continueButton).toBeEnabled()
+  })
+
   test('persists acknowledgement and routes to profile setup', async () => {
     // given
     const { user, router, adapter, persistence } = await setup({
@@ -164,6 +196,7 @@ describe('WelcomeView', () => {
     expect(await screen.findByRole('heading', { name: /This is important!/ })).toBeInTheDocument()
     const continueButton = screen.getByRole('button', { name: CONTINUE_LABEL })
     expect(continueButton).toBeEnabled()
+    expect(screen.queryByText(/You can continue in/)).not.toBeInTheDocument()
 
     // when
     await user.click(continueButton)

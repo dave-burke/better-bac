@@ -6,6 +6,9 @@ import { CONTINUE_DELAY_MS, WELCOME_SEEN_FLAG } from '../domain/flags'
 import { useDomainStore } from '../stores/domain'
 import { usePersistenceStore } from '../stores/persistence'
 
+const COUNTDOWN_TICK_MS = 250
+const MILLISECONDS_PER_SECOND = 1_000
+
 const router = useRouter()
 const domain = useDomainStore()
 const persistence = usePersistenceStore()
@@ -13,24 +16,33 @@ const persistence = usePersistenceStore()
 // The action stays visible from the first paint so the layout does not shift,
 // but it only becomes available after the reading delay elapses.
 const continueEnabled = ref(domain.hasFlag(WELCOME_SEEN_FLAG))
-let continueTimer: ReturnType<typeof setTimeout> | undefined
+const remainingSeconds = ref(Math.ceil(CONTINUE_DELAY_MS / MILLISECONDS_PER_SECOND))
+let countdownTimer: ReturnType<typeof setInterval> | undefined
+
+function clearCountdown() {
+  if (countdownTimer !== undefined) {
+    clearInterval(countdownTimer)
+    countdownTimer = undefined
+  }
+}
 
 onMounted(() => {
   if (continueEnabled.value) {
     return
   }
-  continueTimer = setTimeout(() => {
-    continueEnabled.value = true
-    continueTimer = undefined
-  }, CONTINUE_DELAY_MS)
+
+  const deadline = Temporal.Now.instant().epochMilliseconds + CONTINUE_DELAY_MS
+  countdownTimer = setInterval(() => {
+    const remainingMs = deadline - Temporal.Now.instant().epochMilliseconds
+    remainingSeconds.value = Math.max(0, Math.ceil(remainingMs / MILLISECONDS_PER_SECOND))
+    if (remainingMs <= 0) {
+      continueEnabled.value = true
+      clearCountdown()
+    }
+  }, COUNTDOWN_TICK_MS)
 })
 
-onBeforeUnmount(() => {
-  if (continueTimer !== undefined) {
-    clearTimeout(continueTimer)
-    continueTimer = undefined
-  }
-})
+onBeforeUnmount(clearCountdown)
 
 function acknowledge() {
   if (!continueEnabled.value) {
@@ -68,6 +80,11 @@ function acknowledge() {
         <p>For more information, choose "About" or "Help" in the app menu.</p>
       </v-card-text>
     </v-card>
+
+    <p v-if="!continueEnabled" class="text-body-medium text-medium-emphasis mt-4 text-center">
+      You can continue in {{ remainingSeconds }}
+      {{ remainingSeconds === 1 ? 'second' : 'seconds' }}.
+    </p>
   </v-container>
 
   <v-bottom-navigation
