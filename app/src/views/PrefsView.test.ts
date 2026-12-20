@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/vu
 import userEvent from '@testing-library/user-event'
 import { createPinia } from 'pinia'
 import { defineComponent, h } from 'vue'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import { useTheme } from 'vuetify'
 
@@ -100,6 +100,32 @@ function storedPrefs(adapter: StorageAdapter): Record<string, unknown> {
 function textbox(name: string): HTMLInputElement {
   return screen.getByRole('textbox', { name }) as HTMLInputElement
 }
+
+function stubNotificationPermission(
+  initial: NotificationPermission,
+  requestResult: NotificationPermission = initial,
+) {
+  let permission = initial
+  const requestPermission = vi.fn<() => Promise<NotificationPermission>>(async () => {
+    permission = requestResult
+    return permission
+  })
+
+  class FakeNotification {
+    static get permission(): NotificationPermission {
+      return permission
+    }
+
+    static requestPermission = requestPermission
+  }
+
+  vi.stubGlobal('Notification', FakeNotification)
+  return { requestPermission }
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('PrefsView', () => {
   test('renders all profile and advanced fields with imperial values and labels', async () => {
@@ -243,7 +269,6 @@ describe('PrefsView', () => {
     await user.type(textbox('Max history days'), '14')
     await user.clear(textbox('Max history items'))
     await user.type(textbox('Max history items'), '50')
-    await user.click(screen.getByRole('checkbox', { name: 'Alarms' }))
 
     // then
     await waitFor(() => {
@@ -455,5 +480,153 @@ describe('PrefsView', () => {
 
     // then
     expect(await screen.findByText('Current Status (Estimated)')).toBeInTheDocument()
+  })
+
+  test('defaults alarms off and disables the switch when notifications are unsupported', async () => {
+    // given
+    vi.stubGlobal('Notification', undefined)
+
+    // when
+    await setup()
+
+    // then
+    const toggle = screen.getByRole('checkbox', { name: 'Alarms' })
+    expect(toggle).not.toBeChecked()
+    expect(toggle).toBeDisabled()
+    expect(screen.getByText('Notifications are not supported in this browser.')).toBeInTheDocument()
+  })
+
+  test('enables alarms immediately when permission is already granted', async () => {
+    // given
+    stubNotificationPermission('granted')
+    const { user, adapter } = await setup()
+    const toggle = screen.getByRole('checkbox', { name: 'Alarms' })
+    expect(toggle).toBeEnabled()
+
+    // when
+    await user.click(toggle)
+
+    // then
+    await waitFor(() => expect(storedPrefs(adapter).alarms).toBe(true))
+    expect(toggle).toBeChecked()
+    expect(screen.getByText(/Alarms are on\./)).toBeInTheDocument()
+  })
+
+  test('requests permission from the toggle gesture and persists a grant', async () => {
+    // given
+    const { requestPermission } = stubNotificationPermission('default', 'granted')
+    const { user, adapter } = await setup()
+
+    // when
+    await user.click(screen.getByRole('checkbox', { name: 'Alarms' }))
+
+    // then
+    expect(requestPermission).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(storedPrefs(adapter).alarms).toBe(true))
+  })
+
+  test('keeps alarms off when the permission prompt is denied', async () => {
+    // given
+    stubNotificationPermission('default', 'denied')
+    const { user, adapter } = await setup()
+
+    // when
+    await user.click(screen.getByRole('checkbox', { name: 'Alarms' }))
+
+    // then
+    await waitFor(() =>
+      expect(
+        screen.getByText('Notifications are blocked in your browser settings.'),
+      ).toBeInTheDocument(),
+    )
+    expect(storedPrefs(adapter).alarms).toBe(false)
+    expect(screen.getByRole('checkbox', { name: 'Alarms' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Alarms' })).toBeDisabled()
+  })
+
+  test('keeps alarms off when the permission prompt is dismissed', async () => {
+    // given
+    stubNotificationPermission('default', 'default')
+    const { user, adapter } = await setup()
+
+    // when
+    await user.click(screen.getByRole('checkbox', { name: 'Alarms' }))
+
+    // then
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          'Notifications are best-effort while the app is open. Enabling alarms will ask for permission.',
+        ),
+      ).toBeInTheDocument(),
+    )
+    expect(storedPrefs(adapter).alarms).toBe(false)
+    expect(screen.getByRole('checkbox', { name: 'Alarms' })).toBeEnabled()
+  })
+
+  test('disables the switch and explains blocked notifications', async () => {
+    // given
+    stubNotificationPermission('denied')
+
+    // when
+    await setup()
+
+    // then
+    expect(screen.getByRole('checkbox', { name: 'Alarms' })).toBeDisabled()
+    expect(
+      screen.getByText('Notifications are blocked in your browser settings.'),
+    ).toBeInTheDocument()
+  })
+
+  test('surfaces revoked permission when alarms were previously enabled', async () => {
+    // given
+    stubNotificationPermission('denied')
+    const data = makeDomainData({ prefs: { alarms: true } })
+
+    // when
+    await setup({ data })
+
+    // then
+    expect(screen.getByRole('checkbox', { name: 'Alarms' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Alarms' })).toBeDisabled()
+    expect(
+      screen.getByText('Alarms are on, but notifications are blocked in your browser settings.'),
+    ).toBeInTheDocument()
+  })
+
+  test('explains when previously enabled alarms need permission again', async () => {
+    // given
+    stubNotificationPermission('default')
+    const data = makeDomainData({ prefs: { alarms: true } })
+
+    // when
+    await setup({ data })
+
+    // then
+    expect(screen.getByRole('checkbox', { name: 'Alarms' })).not.toBeChecked()
+    expect(
+      screen.getByText(
+        'Alarms are on, but notifications require permission. Turn Alarms off and on to grant permission.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  test('shows active status and pending alarm times when granted', async () => {
+    // given
+    stubNotificationPermission('granted')
+    const drink = makeDrink({ name: 'Beer', bac: 0.02, origBac: 0.02, time: TEST_NOW })
+    const data = makeDomainData({
+      drinks: [drink],
+      bac: 0.02,
+      prefs: { alarms: true, limit: 0.018 },
+    })
+
+    // when
+    await setup({ data })
+
+    // then
+    expect(screen.getByRole('checkbox', { name: 'Alarms' })).toBeChecked()
+    expect(screen.getByText(/Alarms are on\./)).toBeInTheDocument()
+    expect(screen.getByText(/Next: limit at .*, zero at/)).toBeInTheDocument()
   })
 })
