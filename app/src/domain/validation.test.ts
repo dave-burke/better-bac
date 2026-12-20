@@ -120,11 +120,12 @@ describe('validation', () => {
       const inputs = [
         {},
         { ...validDrink, name: '' },
+        { ...validDrink, name: '   ' },
         { ...validDrink, vol: 0 },
         { ...validDrink, vol: -1 },
         { ...validDrink, vol: 'abc' },
         { ...validDrink, abv: 0 },
-        { ...validDrink, abv: 100 },
+        { ...validDrink, abv: 100.1 },
         { ...validDrink, abv: -5 },
         { ...validDrink, abv: 'abc' },
         { ...validDrink, units: 'cups' },
@@ -142,6 +143,18 @@ describe('validation', () => {
       for (const input of inputs) {
         expect(validateDrink(input).valid).toBe(false)
       }
+    })
+
+    test('trims the name and accepts an ABV of 100', () => {
+      // given
+      const input = { ...validDrink, name: '  Strong Spirits  ', abv: 100 }
+
+      // when
+      const result = validateDrink(input)
+
+      // then
+      expect(result.valid).toBe(true)
+      expect(result.drink).toEqual({ name: 'Strong Spirits', abv: 100, vol: 16, units: 'oz' })
     })
 
     test('accepts metric drinks and an optional time', () => {

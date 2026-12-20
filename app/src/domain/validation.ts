@@ -34,7 +34,7 @@ const LIMIT_MAX = 1.0
  * Coerce a raw form or persisted value to a number. Unsupported types become
  * NaN so the caller can decide whether the value is invalid.
  */
-function toNumber(value: unknown): number {
+export function toNumber(value: unknown): number {
   if (typeof value === 'number') {
     return value
   }
@@ -167,17 +167,17 @@ export function validateDrink(input: unknown): DrinkValidationResult {
 
   const candidate = input as Record<string, unknown>
   const name = candidate.name
-  if (typeof name !== 'string' || name === '') {
+  if (typeof name !== 'string' || name.trim() === '') {
     issues.push({ field: 'name', code: 'required', message: 'Drink name was invalid' })
   }
 
   const vol = toNumber(candidate.vol)
-  if (!candidate.vol || !Number.isFinite(vol) || vol <= 0) {
+  if (!Number.isFinite(vol) || vol <= 0) {
     issues.push({ field: 'vol', code: 'invalid', message: 'Drink volume was invalid' })
   }
 
-  const abv = toNumber(candidate.abv) / 100
-  if (!abv || !Number.isFinite(abv) || abv <= 0 || abv >= 1) {
+  const abv = toNumber(candidate.abv)
+  if (!Number.isFinite(abv) || abv <= 0 || abv > 100) {
     issues.push({ field: 'abv', code: 'invalid', message: 'Drink abv was invalid' })
   }
 
@@ -198,8 +198,8 @@ export function validateDrink(input: unknown): DrinkValidationResult {
     valid: true,
     issues,
     drink: {
-      name: name as string,
-      abv: toNumber(candidate.abv),
+      name: (name as string).trim(),
+      abv,
       vol,
       units: candidate.units as DrinkUnits,
       ...(typeof time === 'number' && Number.isFinite(time) ? { time } : {}),
