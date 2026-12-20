@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, shallowRef, watch, type ComputedRef } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
 
 import ClearDrinksDialog from './components/ClearDrinksDialog.vue'
 import PersistenceGate from './components/PersistenceGate.vue'
+import { overflowMenuRegistryKey, type OverflowMenuItem } from './composables/useOverflowMenu'
 import { useThemeSync } from './composables/useThemeSync'
 import { useDomainStore } from './stores/domain'
 import { usePersistenceStore } from './stores/persistence'
@@ -20,6 +21,20 @@ const isReady = computed(() => persistence.startupState === 'ready')
 const isMainRoute = computed(() => route.name === 'home')
 const isPrefsRoute = computed(() => route.name === 'prefs')
 const hasDrinks = computed(() => domain.state.drinks.length > 0)
+
+// Views register their own actions here so dialog state stays with the view
+// while the shared app bar renders the menu.
+const overflowSources = shallowRef<ComputedRef<OverflowMenuItem[]>[]>([])
+const overflowItems = computed(() => overflowSources.value.flatMap((source) => source.value))
+
+provide(overflowMenuRegistryKey, {
+  register(items: ComputedRef<OverflowMenuItem[]>) {
+    overflowSources.value = [...overflowSources.value, items]
+    return () => {
+      overflowSources.value = overflowSources.value.filter((source) => source !== items)
+    }
+  },
+})
 
 watch(
   [() => persistence.startupState, () => persistence.needsProfileSetup, () => route.name],
@@ -63,6 +78,15 @@ function clearDrinks() {
               :disabled="!hasDrinks"
               :aria-disabled="!hasDrinks"
               @click="clearDialogVisible = true"
+            />
+            <v-list-item
+              v-for="item in overflowItems"
+              :key="item.id"
+              role="menuitem"
+              :title="item.title"
+              :disabled="item.disabled"
+              :aria-disabled="item.disabled"
+              @click="item.onSelect"
             />
             <v-list-item role="menuitem" title="Help" disabled aria-disabled="true" />
             <v-list-item role="menuitem" title="About" disabled aria-disabled="true" />
