@@ -17,7 +17,10 @@ const atOrAboveLimit = computed(() => domain.state.bac >= domain.prefs.limit)
       <div class="d-flex align-center justify-space-between ga-4 mb-4">
         <div>
           <div class="text-label-large">B.A.C.</div>
-          <div class="text-h3 font-weight-bold" :class="{ 'text-error': atOrAboveLimit }">
+          <div
+            class="text-display-small font-weight-bold"
+            :class="{ 'text-error': atOrAboveLimit }"
+          >
             {{ formatBac(domain.state.bac) }}
           </div>
         </div>
