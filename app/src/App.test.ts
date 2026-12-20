@@ -67,7 +67,7 @@ describe('App', () => {
     expect(screen.getByText("Drinks you've had")).toBeInTheDocument()
     expect(screen.getByText('No drinks recorded yet.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Graph' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Graph' })).toBeEnabled()
 
     // when
     await user.click(screen.getByRole('button', { name: 'More options' }))
@@ -83,6 +83,24 @@ describe('App', () => {
     )
     expect(screen.getByRole('menuitem', { name: 'Help' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('menuitem', { name: 'About' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  test('opens the graph from the main navigation and returns with Back', async () => {
+    // given
+    const { user } = await setup({ initialRoute: '/' })
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Graph' }))
+
+    // then
+    expect(await screen.findByRole('heading', { name: 'BAC over time' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '12 Hours' })).toHaveClass('v-btn--active')
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    // then
+    expect(await screen.findByText('Current Status (Estimated)')).toBeInTheDocument()
   })
 
   test('opens preferences from the app menu', async () => {

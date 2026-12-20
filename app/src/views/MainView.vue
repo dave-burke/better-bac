@@ -79,7 +79,7 @@ function undoDelete() {
       <v-icon icon="mdi-plus" />
       <span>Add</span>
     </v-btn>
-    <v-btn disabled value="graph">
+    <v-btn value="graph" @click="router.push({ name: 'graph' })">
       <v-icon icon="mdi-chart-line" />
       <span>Graph</span>
     </v-btn>
