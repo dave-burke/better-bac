@@ -1,44 +1,154 @@
-import { render, screen } from '@testing-library/vue'
+import { render, screen, waitFor, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { createPinia } from 'pinia'
 import { describe, expect, test } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 
 import App from './App.vue'
+import { createEnvelope } from './persistence/snapshot'
+import { createMemoryStorageAdapter } from './persistence/adapter'
+import { STORAGE_KEY } from './persistence/types'
 import { createAppVuetify } from './plugins/vuetify'
 import { createAppRouter } from './router'
+import { initializePersistence, usePersistenceStore, type StartupState } from './stores/persistence'
+import { makeDomainData, makeDrink } from './test/fixtures'
+import type { DomainData } from './persistence/types'
 
-async function setup(initialRoute = '/') {
+async function setup({
+  initialRoute = '/',
+  data,
+  startupState,
+  now = Temporal.Now.instant().epochMilliseconds,
+}: {
+  initialRoute?: string
+  data?: DomainData
+  startupState?: StartupState
+  now?: number
+} = {}) {
   const user = userEvent.setup()
+  const pinia = createPinia()
+  const adapter = createMemoryStorageAdapter(
+    data ? { [STORAGE_KEY]: JSON.stringify(createEnvelope(data)) } : {},
+  )
+
+  initializePersistence(pinia, {
+    adapter,
+    clock: () => Temporal.Instant.fromEpochMilliseconds(now),
+    requestPersistentStorage: async () => false,
+  })
+  if (startupState) {
+    usePersistenceStore(pinia).startupState = startupState
+  }
+
   const router = createAppRouter(createMemoryHistory())
   await router.push(initialRoute)
   await router.isReady()
 
   render(App, {
     global: {
-      plugins: [createPinia(), createAppVuetify(), router],
+      plugins: [pinia, createAppVuetify(), router],
     },
   })
 
-  const harness = {
-    user,
-    router,
-  }
-
-  return harness
+  return { user, router, adapter, pinia }
 }
 
 describe('App', () => {
-  test('renders the placeholder home view at the root route', async () => {
+  test('renders the main scene with the shared app bar and disabled action placeholders', async () => {
     // given
-    const route = '/'
-
-    // when
-    await setup(route)
+    const { user } = await setup({ initialRoute: '/' })
 
     // then
     expect(screen.getByRole('heading', { name: 'Better BAC' })).toBeInTheDocument()
-    expect(screen.getByText(/application shell/i)).toBeInTheDocument()
+    expect(screen.getByText('Current Status (Estimated)')).toBeInTheDocument()
+    expect(screen.getByText("Drinks you've had")).toBeInTheDocument()
+    expect(screen.getByText('No drinks recorded yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Graph' })).toBeDisabled()
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+
+    // then
+    expect(await screen.findByRole('menuitem', { name: 'Preferences' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(screen.getByRole('menuitem', { name: 'Clear all drinks' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    expect(screen.getByRole('menuitem', { name: 'Help' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: 'About' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  test('canceling clear-all leaves drinks untouched', async () => {
+    // given
+    const now = Temporal.Now.instant().epochMilliseconds
+    const data = makeDomainData({
+      now,
+      drinks: [makeDrink({ name: 'Test Beer', bac: 0.02, origBac: 0.02, time: now })],
+      bac: 0.02,
+    })
+    const { user } = await setup({ data, now })
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Clear all drinks' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByText('Are you sure you want to clear all your drink history?'),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    // then
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Are you sure you want to clear all your drink history?'),
+      ).not.toBeVisible(),
+    )
+    expect(screen.getByText('Test Beer')).toBeInTheDocument()
+  })
+
+  test('confirming clear-all removes drinks, resets BAC, and persists', async () => {
+    // given
+    const now = Temporal.Now.instant().epochMilliseconds
+    const data = makeDomainData({
+      now,
+      drinks: [makeDrink({ name: 'Test Beer', bac: 0.02, origBac: 0.02, time: now })],
+      bac: 0.02,
+    })
+    const { user, adapter } = await setup({ data, now })
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Clear all drinks' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear all' }),
+    )
+
+    // then
+    expect(await screen.findByText('No drinks recorded yet.')).toBeInTheDocument()
+    expect(screen.getByText('0')).toBeInTheDocument()
+    const stored = adapter.read(STORAGE_KEY)
+    if (!stored.ok || stored.value === null) {
+      throw new Error('Expected clear-all to persist domain data')
+    }
+    const envelope = JSON.parse(stored.value)
+    expect(envelope.state.drinks).toEqual([])
+    expect(envelope.state.bac).toBe(0)
+  })
+
+  test('hides clear-all outside the main route', async () => {
+    // given
+    const { user } = await setup({ initialRoute: '/does-not-exist' })
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+
+    // then
+    expect(await screen.findByRole('menuitem', { name: 'Preferences' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Clear all drinks' })).not.toBeInTheDocument()
   })
 
   test('renders the not-found view for an unknown route', async () => {
@@ -46,7 +156,7 @@ describe('App', () => {
     const route = '/does-not-exist'
 
     // when
-    await setup(route)
+    await setup({ initialRoute: route })
 
     // then
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
@@ -55,12 +165,22 @@ describe('App', () => {
 
   test('navigates from the not-found view back to home', async () => {
     // given
-    const { user } = await setup('/does-not-exist')
+    const { user } = await setup({ initialRoute: '/does-not-exist' })
 
     // when
     await user.click(screen.getByRole('link', { name: 'Back to home' }))
 
     // then
-    expect(await screen.findByRole('heading', { name: 'Better BAC' })).toBeInTheDocument()
+    expect(await screen.findByText('Current Status (Estimated)')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Better BAC' })).toBeInTheDocument()
+  })
+
+  test('does not render the app bar when startup is not ready', async () => {
+    // given / when
+    await setup({ startupState: 'corrupt' })
+
+    // then
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Saved data needs attention' })).toBeInTheDocument()
   })
 })

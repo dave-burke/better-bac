@@ -18,7 +18,7 @@ Convert in this order so each stage is runnable and testable.
 
 ### Wave 1
 
-- [ ] Convert main scene — current BAC/status, drink list with history dividers, swipe/delete, clear-all, and 30s refresh; testable with seeded state.
+- [x] Convert main scene — current BAC/status, drink list with history dividers, swipe/delete, clear-all, and 30s refresh; testable with seeded state.
 
 ### Wave 2
 

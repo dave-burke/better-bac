@@ -28,6 +28,25 @@ if (typeof window.matchMedia !== 'function') {
   })
 }
 
+if (typeof globalThis.visualViewport === 'undefined') {
+  const visualViewport = {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    offsetLeft: 0,
+    offsetTop: 0,
+    pageLeft: 0,
+    pageTop: 0,
+    scale: 1,
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent: () => false,
+  } as unknown as VisualViewport
+  Object.defineProperty(globalThis, 'visualViewport', {
+    writable: true,
+    value: visualViewport,
+  })
+}
+
 afterEach(() => {
   cleanup()
 })

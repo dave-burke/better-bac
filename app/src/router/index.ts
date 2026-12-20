@@ -1,12 +1,12 @@
 import { createRouter, createWebHashHistory, type RouterHistory } from 'vue-router'
-import HomeView from '@/views/HomeView.vue'
+import MainView from '@/views/MainView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 
 export const routes = [
   {
     path: '/',
     name: 'home',
-    component: HomeView,
+    component: MainView,
   },
   {
     path: '/:pathMatch(.*)*',

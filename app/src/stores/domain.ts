@@ -6,12 +6,14 @@ import {
   addDrink as addDrinkToState,
   cleanHistory,
   createDrink,
+  findHistoryCleanPoint,
+  insertDrink,
   recalculate,
   refresh,
   removeDrink,
   updateStatus,
 } from '../domain/engine'
-import type { DrinkDraft, FavoriteDrink, Prefs, RawPrefs } from '../domain/types'
+import type { Drink, DrinkDraft, FavoriteDrink, Prefs, RawPrefs } from '../domain/types'
 import { normalizePrefs } from '../domain/validation'
 import { copyDomainData } from '../persistence/snapshot'
 import type { DomainData } from '../persistence/types'
@@ -63,6 +65,15 @@ export const useDomainStore = defineStore('domain', {
       })
     },
 
+    /** Re-insert a removed drink and rebuild all derived BAC values. */
+    restoreDrink(drink: Drink, clock: Clock = systemClock) {
+      this.$patch((state) => {
+        insertDrink(state.state.drinks, { ...drink })
+        recalculate(state.state, clock)
+        updateStatus(state.state)
+      })
+    },
+
     clearDrinks(clock: Clock = systemClock) {
       this.$patch((state) => {
         state.state.drinks.splice(0)
@@ -84,6 +95,9 @@ export const useDomainStore = defineStore('domain', {
     },
 
     cleanDrinkHistory(clock: Clock = systemClock) {
+      if (findHistoryCleanPoint(this.state, this.prefs, clock) === -1) {
+        return
+      }
       this.$patch((state) => {
         cleanHistory(state.state, state.prefs, clock)
       })

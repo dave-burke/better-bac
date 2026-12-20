@@ -1,15 +1,61 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, RouterView } from 'vue-router'
 
+import ClearDrinksDialog from './components/ClearDrinksDialog.vue'
 import PersistenceGate from './components/PersistenceGate.vue'
+import { useDomainStore } from './stores/domain'
+import { usePersistenceStore } from './stores/persistence'
+
+const route = useRoute()
+const domain = useDomainStore()
+const persistence = usePersistenceStore()
+const clearDialogVisible = ref(false)
+
+const isReady = computed(() => persistence.startupState === 'ready')
+const isMainRoute = computed(() => route.name === 'home')
+const hasDrinks = computed(() => domain.state.drinks.length > 0)
+
+function clearDrinks() {
+  domain.clearDrinks()
+  clearDialogVisible.value = false
+}
 </script>
 
 <template>
   <v-app>
+    <v-app-bar v-if="isReady">
+      <v-app-bar-title tag="h1">Better BAC</v-app-bar-title>
+
+      <template #append>
+        <v-menu>
+          <template #activator="{ props: activatorProps }">
+            <v-btn v-bind="activatorProps" icon="mdi-dots-vertical" aria-label="More options" />
+          </template>
+
+          <v-list role="menu" aria-label="App menu">
+            <v-list-item role="menuitem" title="Preferences" disabled aria-disabled="true" />
+            <v-list-item
+              v-if="isMainRoute"
+              role="menuitem"
+              title="Clear all drinks"
+              :disabled="!hasDrinks"
+              :aria-disabled="!hasDrinks"
+              @click="clearDialogVisible = true"
+            />
+            <v-list-item role="menuitem" title="Help" disabled aria-disabled="true" />
+            <v-list-item role="menuitem" title="About" disabled aria-disabled="true" />
+          </v-list>
+        </v-menu>
+      </template>
+    </v-app-bar>
+
     <v-main>
       <PersistenceGate>
         <RouterView />
       </PersistenceGate>
     </v-main>
+
+    <ClearDrinksDialog v-if="isReady" v-model="clearDialogVisible" @confirm="clearDrinks" />
   </v-app>
 </template>
