@@ -161,7 +161,7 @@ function done() {
         </v-btn-toggle>
 
         <v-text-field
-          class="mt-4"
+          class="mt-4 mb-3"
           :model-value="fields.height"
           :label="heightLabel"
           inputmode="decimal"
@@ -170,6 +170,7 @@ function done() {
           @update:model-value="updateNumericField('height', $event)"
         />
         <v-text-field
+          class="mb-3"
           :model-value="fields.weight"
           :label="weightLabel"
           inputmode="decimal"
@@ -178,6 +179,7 @@ function done() {
           @update:model-value="updateNumericField('weight', $event)"
         />
         <v-text-field
+          class="mb-3"
           :model-value="fields.age"
           label="Age"
           inputmode="numeric"
@@ -216,7 +218,7 @@ function done() {
         </v-btn-toggle>
 
         <v-text-field
-          class="mt-4"
+          class="mt-4 mb-3"
           :model-value="fields.limit"
           label="Limit"
           inputmode="decimal"
@@ -238,7 +240,7 @@ function done() {
         </v-btn-toggle>
 
         <v-text-field
-          class="mt-4"
+          class="mt-4 mb-3"
           :model-value="fields.historyMaxDays"
           label="Max history days"
           inputmode="numeric"
@@ -247,6 +249,7 @@ function done() {
           @update:model-value="updateNumericField('historyMaxDays', $event)"
         />
         <v-text-field
+          class="mb-3"
           :model-value="fields.historyMaxLength"
           label="Max history items"
           inputmode="numeric"
