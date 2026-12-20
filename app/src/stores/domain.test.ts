@@ -2,8 +2,10 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test } from 'vitest'
 
 import type { Clock } from '../domain/clock'
+import { createMemoryStorageAdapter } from '../persistence/adapter'
 import { makeDomainData, makeDrink, TEST_NOW } from '../test/fixtures'
 import { useDomainStore } from './domain'
+import { initializePersistence } from './persistence'
 
 const clock: Clock = () => Temporal.Instant.fromEpochMilliseconds(TEST_NOW)
 
@@ -39,5 +41,36 @@ describe('domain store drink restoration', () => {
     // then
     expect(domain.state).toEqual(before)
     expect(domain.state.drinks[0]?.origBac).toBe(0.02)
+  })
+})
+
+describe('domain store logDrink', () => {
+  test('adds the drink and upserts its favorite in one persisted write', () => {
+    // given
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const adapter = createMemoryStorageAdapter()
+    initializePersistence(pinia, {
+      adapter,
+      clock,
+      requestPersistentStorage: async () => false,
+    })
+    const domain = useDomainStore()
+    const writesBefore = adapter.writeCount
+
+    // when
+    domain.logDrink(
+      { name: 'Test Beer', abv: 5, vol: 16, units: 'oz', time: TEST_NOW - 60_000 },
+      clock,
+    )
+
+    // then
+    expect(domain.state.drinks[0]).toMatchObject({ name: 'Test Beer', time: TEST_NOW - 60_000 })
+    expect(domain.favDrinks.find((favorite) => favorite.name === 'Test Beer')).toMatchObject({
+      count: 1,
+      lastTime: TEST_NOW,
+      updated: TEST_NOW,
+    })
+    expect(adapter.writeCount).toBe(writesBefore + 1)
   })
 })

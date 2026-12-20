@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 
-import { systemClock, type Clock } from '../domain/clock'
+import { clockMillis, systemClock, type Clock } from '../domain/clock'
 import { createDefaults } from '../domain/defaults'
 import {
   addDrink as addDrinkToState,
@@ -13,6 +13,7 @@ import {
   removeDrink,
   updateStatus,
 } from '../domain/engine'
+import { upsertFavorite } from '../domain/favorites'
 import type { Drink, DrinkDraft, FavoriteDrink, Prefs, RawPrefs } from '../domain/types'
 import { normalizePrefs } from '../domain/validation'
 import { copyDomainData } from '../persistence/snapshot'
@@ -56,6 +57,16 @@ export const useDomainStore = defineStore('domain', {
       this.$patch((state) => {
         const drink = createDrink(state.prefs, draft, clock)
         addDrinkToState(state.state, drink, clock)
+      })
+    },
+
+    /** Log a drink and upsert its favorite in one patch so persistence writes once. */
+    logDrink(draft: DrinkDraft, clock: Clock = systemClock) {
+      const now = clockMillis(clock)
+      this.$patch((state) => {
+        const drink = createDrink(state.prefs, { ...draft, time: draft.time ?? now }, clock)
+        addDrinkToState(state.state, drink, clock)
+        state.favDrinks = upsertFavorite(state.favDrinks, draft, now)
       })
     },
 
