@@ -406,7 +406,7 @@ describe('App', () => {
     }
 
     // then
-    await waitFor(() => expect(themeColor).toHaveAttribute('content', '#6750a4'))
+    await waitFor(() => expect(themeColor).toHaveAttribute('content', '#1867C0'))
   })
 
   test('shows an available app update and supports dismiss and reload', async () => {

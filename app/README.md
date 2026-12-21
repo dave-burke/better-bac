@@ -1,6 +1,6 @@
 # Better BAC (PWA)
 
-Modern Progressive Web App rewrite of Better BAC, built with Vue 3, TypeScript, Vite, Vue Router, Pinia, Vuetify 4 (Material Design 3), and `vite-plugin-pwa`.
+Modern Progressive Web App rewrite of Better BAC, built with Vue 3, TypeScript, Vite, Vue Router, Pinia, Vuetify 4, and `vite-plugin-pwa`.
 
 **Production:** [dave-burke.github.io/better-bac](https://dave-burke.github.io/better-bac/)
 
@@ -45,7 +45,7 @@ Run all commands from `app/`:
 - `src/stores/` — Pinia stores.
 - `src/views/` — Route-level views.
 - `src/router/` — Vue Router configuration.
-- `src/plugins/` — Framework plugins (Vuetify 4 with the MD3 blueprint and `system`/`light`/`dark` themes defaulting to `system`).
+- `src/plugins/` — Framework plugins (Vuetify 4 with its default theme and `system`/`light`/`dark` modes defaulting to `system`).
 - `src/test/` — Vitest setup helpers. Unit and component tests are co-located alongside source files as `*.test.ts`.
 
 ## Release and deployment
