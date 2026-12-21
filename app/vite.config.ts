@@ -31,15 +31,25 @@ export default defineConfig(({ mode }) => {
         ? [
             vueDevTools(),
             VitePWA({
-              registerType: 'autoUpdate',
-              includeAssets: ['favicon.ico', 'pwa-192x192.png', 'pwa-512x512.png'],
+              registerType: 'prompt',
+              injectRegister: false,
+              includeAssets: [
+                'favicon.ico',
+                'icon.svg',
+                'apple-touch-icon.png',
+                'pwa-192x192.png',
+                'pwa-512x512.png',
+                'pwa-maskable-512x512.png',
+              ],
               manifest: {
+                id: base,
                 name: 'Better BAC',
                 short_name: 'Better BAC',
                 description: 'Blood alcohol concentration (BAC) calculator',
                 theme_color: '#6750a4',
                 background_color: '#fffbfe',
                 display: 'standalone',
+                orientation: 'any',
                 start_url: base,
                 scope: base,
                 icons: [
@@ -47,16 +57,26 @@ export default defineConfig(({ mode }) => {
                     src: 'pwa-192x192.png',
                     sizes: '192x192',
                     type: 'image/png',
+                    purpose: 'any',
                   },
                   {
                     src: 'pwa-512x512.png',
                     sizes: '512x512',
                     type: 'image/png',
+                    purpose: 'any',
+                  },
+                  {
+                    src: 'pwa-maskable-512x512.png',
+                    sizes: '512x512',
+                    type: 'image/png',
+                    purpose: 'maskable',
                   },
                 ],
               },
               workbox: {
+                cleanupOutdatedCaches: true,
                 globPatterns: ['**/*.{js,css,html,woff2}'],
+                ignoreURLParametersMatching: [/^v$/],
                 importScripts: ['sw-notifications.js'],
               },
             }),
@@ -66,6 +86,13 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
+        ...(isTest
+          ? {
+              'virtual:pwa-register': fileURLToPath(
+                new URL('./src/test/pwa-register-stub.ts', import.meta.url),
+              ),
+            }
+          : {}),
       },
     },
   }

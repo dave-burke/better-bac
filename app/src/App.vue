@@ -6,6 +6,7 @@ import ClearDrinksDialog from './components/ClearDrinksDialog.vue'
 import PersistenceGate from './components/PersistenceGate.vue'
 import { bacAlarmsKey, useBacAlarms } from './composables/useBacAlarms'
 import { overflowMenuRegistryKey, type OverflowMenuItem } from './composables/useOverflowMenu'
+import { usePwaUpdate } from './composables/usePwaUpdate'
 import { useThemeSync } from './composables/useThemeSync'
 import { WELCOME_SEEN_FLAG } from './domain/flags'
 import { useDomainStore } from './stores/domain'
@@ -21,6 +22,7 @@ const persistence = usePersistenceStore()
 const clearDialogVisible = ref(false)
 
 useThemeSync()
+const { needRefresh, applyUpdate, dismissUpdate } = usePwaUpdate()
 
 const isReady = computed(() => persistence.startupState === 'ready')
 const bacAlarms = useBacAlarms({ enabled: () => isReady.value })
@@ -164,6 +166,21 @@ function handleAlarmSnackbar(visible: boolean) {
       {{ alarmAlert?.body }}
       <template #actions>
         <v-btn variant="text" @click="dismissAlert">Dismiss</v-btn>
+      </template>
+    </v-snackbar>
+
+    <v-snackbar
+      v-model="needRefresh"
+      :timeout="-1"
+      location="bottom"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      A new version of Better BAC is available
+      <template #actions>
+        <v-btn variant="text" @click="applyUpdate">Reload</v-btn>
+        <v-btn variant="text" @click="dismissUpdate">Dismiss</v-btn>
       </template>
     </v-snackbar>
   </v-app>
