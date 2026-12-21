@@ -40,7 +40,7 @@ function timeLeftInSystem(drink: Drink): string {
       No drinks recorded yet.
     </v-card-text>
 
-    <v-list v-else class="py-0" role="list" aria-label="Drink history">
+    <v-list v-else class="py-0 mb-4" role="list" aria-label="Drink history">
       <template v-for="(drink, index) in drinks" :key="`${drink.time}-${index}`">
         <v-list-subheader v-if="showDivider(index)" class="text-label-large font-weight-medium">
           {{ divideHistory(drink) }}

@@ -86,7 +86,7 @@ function goBack() {
 }
 
 .manual-prose :deep(a) {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-link));
   text-decoration: underline;
 }
 

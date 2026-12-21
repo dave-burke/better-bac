@@ -45,7 +45,7 @@ Run all commands from `app/`:
 - `src/stores/` — Pinia stores.
 - `src/views/` — Route-level views.
 - `src/router/` — Vue Router configuration.
-- `src/plugins/` — Framework plugins (Vuetify 4 with its default theme and `system`/`light`/`dark` modes defaulting to `system`).
+- `src/plugins/` — Framework plugins (Vuetify 4 with Mojo-inspired `light`/`dark` themes and `system`/`light`/`dark` modes defaulting to `system`).
 - `src/test/` — Vitest setup helpers. Unit and component tests are co-located alongside source files as `*.test.ts`.
 
 ## Release and deployment
