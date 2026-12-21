@@ -28,11 +28,11 @@ The PWA will not import data from the legacy Mojo app. Users start fresh; there 
 
 ## UXP
 
-- **Choice:** Vuetify 4 with its Material Design 3 baseline and a mobile-first responsive layout.
+- **Choice:** Vuetify 4 with its standard component defaults and a mobile-first responsive layout. The MD3 blueprint is not used.
 - **Usage:** Default to Vuetify components and theming. Use custom CSS only for app-specific layout and BAC presentation, not a parallel design system.
 - **Navigation shell:** `App.vue` owns a shared top `v-app-bar` (app title and global overflow menu: Preferences, Clear all drinks on the main screen, Help, About). Each view owns its own `v-bottom-navigation` for independent back/action buttons (e.g., Add and Graph on the main screen), which Vuetify's layout system registers automatically inside `v-main`.
 - **Appearance:** Support `system`, `light`, and `dark` modes, stored in app preferences and defaulting to `system`. Vuetify's system theme follows `prefers-color-scheme` and updates at runtime.
-- **Mojo easter egg:** Support a hidden, runtime-switchable `mojo` theme. Implement it as a custom Vuetify theme plus scoped CSS overrides, using Vuetify 4 cascade layers. Aim for first-glance fidelity on core screens, not pixel-perfect parity. Build after the core UI; do not let it drive the skeleton.
+- **Palette:** Use a Mojo-inspired palette for the default `light` theme and a matching dark theme, keeping Vuetify's component structure rather than recreating Mojo widget chrome. The PWA manifest and static `theme-color` track the light theme's `primary`/`background`; the runtime meta color follows the active theme's `primary`.
 - **Rationale:** Most screens are forms, lists, dialogs, and pickers; Vuetify covers these with less custom UI and accessibility work. Accept the Material look and extra dependency/bundle cost for a private app.
 - **Boundary:** The graph scene's charting library is a separate decision for that scene's spec.
 

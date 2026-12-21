@@ -5,7 +5,7 @@ The modern Better BAC Progressive Web App lives in `app/`; the original webOS ap
 ## Foundation
 
 - [x] Define tech stack — Vue 3/TypeScript/Vite/npm/GitHub Pages, Vue Router/Pinia, Vitest/Vue Testing Library, ESLint/Prettier, and `vite-plugin-pwa`; recorded in `decisions.md`.
-- [x] Determine UXP — Vuetify 4/Material Design 3 with a mobile-first responsive layout; recorded in `decisions.md`.
+- [x] Determine UXP — Vuetify 4 with its default theme and a mobile-first responsive layout; recorded in `decisions.md`.
 - [x] Create skeleton project — `app/` with routing, PWA manifest/service worker, CI, test harness, and a deployable empty shell.
 - [x] Review BAC estimation methods — keep Widmark/Watson and fixed 0.015/hour decay; rationale and references in `decisions.md`.
 - [x] Port core BAC domain logic — BAC math (Widmark/Watson), decay, time-to-target, conversions, formatting, validation, defaults, plus the drink-state engine (recalculate/soberUp/history cleanup) currently embedded in `main-assistant.js` and `stage-assistant.js`; unit tests must match legacy behavior except for approved fixes.
@@ -52,4 +52,4 @@ Convert in this order so each stage is runnable and testable.
 - [ ] Implement in-place drink editing
 - [ ] Improve performance when drink list is large (after import from web). Consider browser indexedDB for fav drinks. Consider "all drinks" vs explicitly marked "favorites"
 - [ ] Improved calculations (new models, if they exist, calculate and graph absorption curve)
-- [ ] Implement hidden `mojo` theme easter egg — runtime-switchable custom Vuetify theme plus scoped CSS overrides per `decisions.md`. Or maybe just make it always available, not hidden.
+- [ ] Apply Mojo-inspired light and dark themes — use the legacy Mojo palette for the default light theme and a matching dark theme while keeping Vuetify's standard component structure; see `spec-mojo-inspired-theme.md`.
