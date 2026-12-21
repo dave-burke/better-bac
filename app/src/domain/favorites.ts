@@ -1,7 +1,7 @@
 import type { DrinkDraft, DrinkUnits, FavoriteDrink } from './types'
 
 export const OFFICIAL_DRINKS_URL =
-  'https://s3.us-east-1.amazonaws.com/net.snew.better-bac/better-bac-drinks.json'
+  'https://raw.githubusercontent.com/dave-burke/better-bac/refs/heads/main/data/all-drinks.json'
 export const DRINKS_EXPORT_FILENAME = 'better-bac-drinks.json'
 export const DRINKS_EXPORT_VERSION = '1.0'
 export const MAX_FAVORITE_DRINKS = 1000

@@ -47,7 +47,7 @@ Convert in this order so each stage is runnable and testable.
 
 ## Future enhancements
 
-- [ ] Update official drink feed — add `units` (`oz`/`ml`) to `better-bac-drinks.json` on S3 (fixing the three metric-volume entries: Banfi Rosa Regale, Chimay Trappist Red Ale, and Duvel Belgian Golden Ale).
+- [x] Update official drink feed — add `units` (`oz`/`ml`) to `better-bac-drinks.json` on S3 (fixing the three metric-volume entries: Banfi Rosa Regale, Chimay Trappist Red Ale, and Duvel Belgian Golden Ale).
 - [ ] Find and fix dead URLs — audit and update external links across the user manual and about screen.
 - [ ] implement in-place drink editing
 - [ ] improved calculations (new models, if they exist, calculate and graph absorption curve)
