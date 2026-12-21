@@ -17,7 +17,7 @@ import { formatGraphTick, MS_PER_HOUR, type BacChartPoint } from '../domain/grap
 const PRIMARY_COLOR = 'rgb(var(--v-theme-primary))'
 const AREA_COLOR = 'rgba(var(--v-theme-primary), 0.12)'
 const LIMIT_COLOR = 'rgb(var(--v-theme-error))'
-const PROJECTION_COLOR = 'rgba(var(--v-theme-primary), 0.75)'
+const PROJECTION_COLOR = 'rgba(var(--v-theme-primary), 0.9)'
 const LIMIT_DASH = [6, 4]
 const PROJECTION_DASH = [2, 5]
 const AXIS_TICK_COUNT = 5

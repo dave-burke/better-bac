@@ -123,7 +123,7 @@ function acknowledge() {
 }
 
 .welcome-body a {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-link));
   text-decoration: underline;
 }
 

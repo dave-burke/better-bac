@@ -397,7 +397,7 @@ describe('App', () => {
 
     // then
     const themeColor = document.querySelector('meta[name="theme-color"]')
-    await waitFor(() => expect(themeColor).toHaveAttribute('content', '#2196F3'))
+    await waitFor(() => expect(themeColor).toHaveAttribute('content', '#7AA7D9'))
 
     // when
     prefersDark = false
@@ -406,7 +406,7 @@ describe('App', () => {
     }
 
     // then
-    await waitFor(() => expect(themeColor).toHaveAttribute('content', '#1867C0'))
+    await waitFor(() => expect(themeColor).toHaveAttribute('content', '#1F75BF'))
   })
 
   test('shows an available app update and supports dismiss and reload', async () => {

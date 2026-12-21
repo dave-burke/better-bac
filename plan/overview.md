@@ -52,4 +52,4 @@ Convert in this order so each stage is runnable and testable.
 - [ ] Implement in-place drink editing
 - [ ] Improve performance when drink list is large (after import from web). Consider browser indexedDB for fav drinks. Consider "all drinks" vs explicitly marked "favorites"
 - [ ] Improved calculations (new models, if they exist, calculate and graph absorption curve)
-- [ ] Apply Mojo-inspired light and dark themes — use the legacy Mojo palette for the default light theme and a matching dark theme while keeping Vuetify's standard component structure; see `spec-mojo-inspired-theme.md`.
+- [x] Apply Mojo-inspired light and dark themes — use the legacy Mojo palette for the default light theme and a matching dark theme while keeping Vuetify's standard component structure.

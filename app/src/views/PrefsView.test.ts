@@ -419,7 +419,7 @@ describe('PrefsView', () => {
     await waitFor(() =>
       expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
         'content',
-        '#2196F3',
+        '#7AA7D9',
       ),
     )
 
@@ -432,7 +432,7 @@ describe('PrefsView', () => {
     await waitFor(() =>
       expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
         'content',
-        '#1867C0',
+        '#1F75BF',
       ),
     )
 
