@@ -15,7 +15,7 @@ import { useDomainStore } from '@/stores/domain'
 import { initializePersistence, usePersistenceStore } from '@/stores/persistence'
 import { makeDomainData, TEST_NOW } from '@/test/fixtures'
 
-const CONTINUE_LABEL = "Ok, I've read this. Let's continue..."
+const CONTINUE_LABEL = 'Continue'
 const ONE_SECOND_MS = 1_000
 
 async function setup({
@@ -118,7 +118,10 @@ describe('WelcomeView', () => {
     const continueButton = screen.getByRole('button', { name: CONTINUE_LABEL })
 
     // then
-    expect(screen.getByText('You can continue in 5 seconds.')).toBeInTheDocument()
+    const countdown = screen.getByText('You can continue in 5 seconds.')
+    expect(countdown).toBeInTheDocument()
+    expect(countdown).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('')
     expect(continueButton).toBeDisabled()
 
     // when
@@ -139,6 +142,7 @@ describe('WelcomeView', () => {
 
     // then
     expect(screen.queryByText(/You can continue in/)).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('You can continue now.')
     expect(continueButton).toBeEnabled()
   })
 

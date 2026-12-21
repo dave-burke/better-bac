@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { formatTime } from '../domain/formatting'
@@ -23,6 +23,10 @@ const NUMERIC_FIELDS = [
   'historyMaxDays',
   'historyMaxLength',
 ] as const
+
+type FieldRef = {
+  $el: HTMLElement
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -106,6 +110,21 @@ const fields = reactive<Record<PrefsNumericField, string>>({
   historyMaxDays: String(domain.prefs.historyMaxDays),
   historyMaxLength: String(domain.prefs.historyMaxLength),
 })
+
+const heightField = ref<FieldRef | null>(null)
+const weightField = ref<FieldRef | null>(null)
+const ageField = ref<FieldRef | null>(null)
+const limitField = ref<FieldRef | null>(null)
+const historyMaxDaysField = ref<FieldRef | null>(null)
+const historyMaxLengthField = ref<FieldRef | null>(null)
+const fieldRefs = {
+  height: heightField,
+  weight: weightField,
+  age: ageField,
+  limit: limitField,
+  historyMaxDays: historyMaxDaysField,
+  historyMaxLength: historyMaxLengthField,
+}
 
 const errors = reactive<Record<PrefsNumericField, string>>({
   height: '',
@@ -236,8 +255,18 @@ function navigateAway() {
   void router.push(target === route.fullPath ? '/' : target)
 }
 
-function done() {
+function focusFirstInvalidField() {
+  const field = NUMERIC_FIELDS.find((name) => errors[name])
+  if (!field) {
+    return
+  }
+  fieldRefs[field].value?.$el.querySelector('input')?.focus()
+}
+
+async function done() {
   if (!validateAllFields()) {
+    await nextTick()
+    focusFirstInvalidField()
     return
   }
   navigateAway()
@@ -254,14 +283,16 @@ function done() {
           :model-value="domain.prefs.gender"
           mandatory
           divided
+          role="group"
           aria-label="Gender"
           @update:model-value="setGender"
         >
-          <v-btn value="m">Male</v-btn>
-          <v-btn value="f">Female</v-btn>
+          <v-btn value="m" :aria-pressed="domain.prefs.gender === 'm'">Male</v-btn>
+          <v-btn value="f" :aria-pressed="domain.prefs.gender === 'f'">Female</v-btn>
         </v-btn-toggle>
 
         <v-text-field
+          ref="heightField"
           class="mt-4 mb-3"
           :model-value="fields.height"
           :label="heightLabel"
@@ -271,6 +302,7 @@ function done() {
           @update:model-value="updateNumericField('height', $event)"
         />
         <v-text-field
+          ref="weightField"
           class="mb-3"
           :model-value="fields.weight"
           :label="weightLabel"
@@ -280,6 +312,7 @@ function done() {
           @update:model-value="updateNumericField('weight', $event)"
         />
         <v-text-field
+          ref="ageField"
           class="mb-3"
           :model-value="fields.age"
           label="Age"
@@ -297,13 +330,15 @@ function done() {
         <div class="text-label-large mb-2">Appearance</div>
         <v-btn-toggle
           :model-value="domain.prefs.theme"
+          mandatory
           divided
+          role="group"
           aria-label="Appearance"
           @update:model-value="setAppearance"
         >
-          <v-btn value="system">System</v-btn>
-          <v-btn value="light">Light</v-btn>
-          <v-btn value="dark">Dark</v-btn>
+          <v-btn value="system" :aria-pressed="domain.prefs.theme === 'system'">System</v-btn>
+          <v-btn value="light" :aria-pressed="domain.prefs.theme === 'light'">Light</v-btn>
+          <v-btn value="dark" :aria-pressed="domain.prefs.theme === 'dark'">Dark</v-btn>
         </v-btn-toggle>
 
         <div class="text-label-large mt-4 mb-2">Units</div>
@@ -311,14 +346,16 @@ function done() {
           :model-value="domain.prefs.units"
           mandatory
           divided
+          role="group"
           aria-label="Units"
           @update:model-value="setUnits"
         >
-          <v-btn value="imperial">Imperial</v-btn>
-          <v-btn value="metric">Metric</v-btn>
+          <v-btn value="imperial" :aria-pressed="domain.prefs.units === 'imperial'">Imperial</v-btn>
+          <v-btn value="metric" :aria-pressed="domain.prefs.units === 'metric'">Metric</v-btn>
         </v-btn-toggle>
 
         <v-text-field
+          ref="limitField"
           class="mt-4 mb-3"
           :model-value="fields.limit"
           label="Limit"
@@ -333,14 +370,16 @@ function done() {
           :model-value="domain.prefs.calc"
           mandatory
           divided
+          role="group"
           aria-label="Calc method"
           @update:model-value="setCalc"
         >
-          <v-btn value="widmark">Widmark</v-btn>
-          <v-btn value="watson">Watson</v-btn>
+          <v-btn value="widmark" :aria-pressed="domain.prefs.calc === 'widmark'">Widmark</v-btn>
+          <v-btn value="watson" :aria-pressed="domain.prefs.calc === 'watson'">Watson</v-btn>
         </v-btn-toggle>
 
         <v-text-field
+          ref="historyMaxDaysField"
           class="mt-4 mb-3"
           :model-value="fields.historyMaxDays"
           label="Max history days"
@@ -350,6 +389,7 @@ function done() {
           @update:model-value="updateNumericField('historyMaxDays', $event)"
         />
         <v-text-field
+          ref="historyMaxLengthField"
           class="mb-3"
           :model-value="fields.historyMaxLength"
           label="Max history items"
@@ -368,7 +408,9 @@ function done() {
           hide-details
           @update:model-value="setAlarms"
         />
-        <div class="text-body-small mt-1" aria-live="polite">{{ alarmStatus }}</div>
+        <div class="text-body-small mt-1" role="status" aria-live="polite" aria-atomic="true">
+          {{ alarmStatus }}
+        </div>
       </v-card-text>
     </v-card>
 
@@ -376,6 +418,7 @@ function done() {
   </v-container>
 
   <v-bottom-navigation
+    tag="nav"
     grow
     role="navigation"
     aria-label="Preferences actions"

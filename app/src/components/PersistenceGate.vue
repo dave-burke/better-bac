@@ -1,8 +1,21 @@
 <script setup lang="ts">
+import { nextTick, onMounted, watch } from 'vue'
+
 import { usePersistenceStore } from '../stores/persistence'
 
 // Keeps persistence recovery and warning UI out of the application shell.
 const persistence = usePersistenceStore()
+
+async function focusStateHeading() {
+  if (persistence.startupState === 'ready') {
+    return
+  }
+  await nextTick()
+  document.querySelector<HTMLElement>('[data-startup-heading]')?.focus()
+}
+
+onMounted(focusStateHeading)
+watch(() => persistence.startupState, focusStateHeading, { flush: 'post' })
 </script>
 
 <template>
@@ -14,7 +27,13 @@ const persistence = usePersistenceStore()
     aria-describedby="recovery-description"
   >
     <v-card>
-      <v-card-title id="recovery-title" tag="h1" class="text-headline-small">
+      <v-card-title
+        id="recovery-title"
+        tag="h1"
+        class="text-headline-small"
+        tabindex="-1"
+        data-startup-heading
+      >
         Saved data needs attention
       </v-card-title>
       <v-card-text id="recovery-description">
@@ -36,7 +55,7 @@ const persistence = usePersistenceStore()
   </v-container>
 
   <v-container v-else-if="persistence.startupState === 'halted'" class="py-8">
-    <h1 class="text-headline-medium mb-4">Startup stopped</h1>
+    <h1 class="text-headline-medium mb-4" tabindex="-1" data-startup-heading>Startup stopped</h1>
     <p>Your saved data was left untouched. Reload to try again.</p>
   </v-container>
 
@@ -48,7 +67,13 @@ const persistence = usePersistenceStore()
     aria-describedby="newer-description"
   >
     <v-card>
-      <v-card-title id="newer-title" tag="h1" class="text-headline-small">
+      <v-card-title
+        id="newer-title"
+        tag="h1"
+        class="text-headline-small"
+        tabindex="-1"
+        data-startup-heading
+      >
         Newer saved data detected
       </v-card-title>
       <v-card-text id="newer-description">

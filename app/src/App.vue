@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref, shallowRef, watch, type ComputedRef } from 'vue'
+import { computed, nextTick, provide, ref, shallowRef, watch, type ComputedRef } from 'vue'
 import { useRoute, useRouter, RouterView } from 'vue-router'
 
 import ClearDrinksDialog from './components/ClearDrinksDialog.vue'
@@ -86,6 +86,25 @@ function clearDrinks() {
   clearDialogVisible.value = false
 }
 
+function focusMainContent(preventScroll = false) {
+  const main = document.getElementById('main-content')
+  if (!main) {
+    return
+  }
+  main.focus({ preventScroll })
+  if (!preventScroll && typeof main.scrollIntoView === 'function') {
+    main.scrollIntoView({ block: 'start' })
+  }
+}
+
+watch(
+  () => route.fullPath,
+  async () => {
+    await nextTick()
+    focusMainContent(true)
+  },
+)
+
 function handleAlarmSnackbar(visible: boolean) {
   if (!visible) {
     dismissAlert()
@@ -95,6 +114,10 @@ function handleAlarmSnackbar(visible: boolean) {
 
 <template>
   <v-app>
+    <a class="skip-link" href="#main-content" @click.prevent="focusMainContent()">
+      Skip to main content
+    </a>
+
     <v-app-bar v-if="isReady">
       <v-app-bar-title tag="h1">Better BAC</v-app-bar-title>
 
@@ -148,7 +171,7 @@ function handleAlarmSnackbar(visible: boolean) {
       </template>
     </v-app-bar>
 
-    <v-main>
+    <v-main id="main-content" tabindex="-1">
       <PersistenceGate>
         <RouterView />
       </PersistenceGate>
@@ -185,3 +208,49 @@ function handleAlarmSnackbar(visible: boolean) {
     </v-snackbar>
   </v-app>
 </template>
+
+<style>
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 8px;
+  z-index: 10000;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: 8px;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+.v-btn-toggle .v-btn,
+.v-bottom-navigation .v-btn {
+  min-height: 44px;
+}
+
+@media (display-mode: standalone) {
+  .v-bottom-navigation {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>

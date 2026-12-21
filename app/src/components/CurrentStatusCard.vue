@@ -12,9 +12,9 @@ const atOrAboveLimit = computed(() => domain.state.bac >= domain.prefs.limit)
 
 <template>
   <v-card>
-    <v-card-title>Current Status (Estimated)</v-card-title>
+    <v-card-title tag="h2" class="text-wrap">Current Status (Estimated)</v-card-title>
     <v-card-text>
-      <div class="d-flex align-center justify-space-between ga-4 mb-4">
+      <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-4">
         <div>
           <div class="text-label-large">B.A.C.</div>
           <div
@@ -24,7 +24,7 @@ const atOrAboveLimit = computed(() => domain.state.bac >= domain.prefs.limit)
             {{ formatBac(domain.state.bac) }}
           </div>
         </div>
-        <v-chip v-if="atOrAboveLimit" color="error" variant="tonal">
+        <v-chip v-if="atOrAboveLimit" color="error" variant="tonal" class="flex-shrink-0">
           At or above your limit
         </v-chip>
       </div>

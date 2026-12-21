@@ -62,6 +62,15 @@ const visibleFavorites = computed(() =>
 )
 const hasFavorites = computed(() => domain.favDrinks.length > 0)
 const isSearching = computed(() => (searchQuery.value ?? '').trim() !== '')
+const searchStatus = computed(() => {
+  if (!isSearching.value) {
+    return ''
+  }
+  if (visibleFavorites.value.length === 0) {
+    return 'No saved drinks match your search.'
+  }
+  return `${visibleFavorites.value.length} of ${domain.favDrinks.length} saved drinks`
+})
 
 const menuItems = computed<OverflowMenuItem[]>(() => [
   {
@@ -319,6 +328,8 @@ function declineFirstTimeImport() {
 
 <template>
   <v-container class="py-4 pb-12" max-width="720">
+    <h2 class="text-headline-small mb-4">Favorite drinks</h2>
+
     <v-progress-linear
       v-if="importBusy"
       indeterminate
@@ -338,7 +349,7 @@ function declineFirstTimeImport() {
     />
 
     <v-card v-if="!hasFavorites" variant="tonal">
-      <v-card-title tag="h2">No saved drinks yet</v-card-title>
+      <v-card-title tag="h3">No saved drinks yet</v-card-title>
       <v-card-text>
         <p>
           Tap <strong>Update list</strong> to download A.B.V. values for hundreds of drinks, or
@@ -349,7 +360,7 @@ function declineFirstTimeImport() {
     </v-card>
 
     <v-card v-else-if="visibleFavorites.length === 0" variant="tonal">
-      <v-card-title tag="h2">No drinks found</v-card-title>
+      <v-card-title tag="h3">No drinks found</v-card-title>
       <v-card-text>
         <p>No saved drinks match your search.</p>
         <div class="d-flex flex-wrap ga-3 mt-4">
@@ -375,6 +386,7 @@ function declineFirstTimeImport() {
           <v-btn
             icon="mdi-delete"
             variant="text"
+            class="favorite-delete"
             :aria-label="`Delete ${drink.name}`"
             @click.stop="deleteFavorite(drink)"
           />
@@ -382,8 +394,14 @@ function declineFirstTimeImport() {
       </v-list-item>
     </v-list>
 
-    <p v-if="isSearching && visibleFavorites.length > 0" class="text-body-medium mt-3">
-      {{ visibleFavorites.length }} of {{ domain.favDrinks.length }} saved drinks
+    <p
+      class="text-body-medium mt-3"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="search-status"
+    >
+      {{ searchStatus }}
     </p>
 
     <input
@@ -397,6 +415,7 @@ function declineFirstTimeImport() {
   </v-container>
 
   <v-bottom-navigation
+    tag="nav"
     grow
     role="navigation"
     aria-label="Favorite drink actions"
@@ -431,6 +450,9 @@ function declineFirstTimeImport() {
     :model-value="true"
     :timeout="UNDO_TIMEOUT_MS"
     location="bottom"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
     @update:model-value="onUndoVisibility"
   >
     <span v-if="deletedFavorite">Deleted {{ deletedFavorite.name }}.</span>
@@ -471,7 +493,7 @@ function declineFirstTimeImport() {
     aria-labelledby="first-time-import-title"
   >
     <v-card>
-      <v-card-title id="first-time-import-title">Download A.B.V. data?</v-card-title>
+      <v-card-title id="first-time-import-title" tag="h2">Download A.B.V. data?</v-card-title>
       <v-card-text>
         Do you want to download the A.B.V. values for hundreds of drinks from the internet?
       </v-card-text>
@@ -490,7 +512,7 @@ function declineFirstTimeImport() {
     aria-labelledby="favorites-info-title"
   >
     <v-card>
-      <v-card-title id="favorites-info-title">A.B.V. data</v-card-title>
+      <v-card-title id="favorites-info-title" tag="h2">A.B.V. data</v-card-title>
       <v-card-text>{{ infoMessage }}</v-card-text>
       <v-card-actions>
         <v-spacer />
@@ -503,11 +525,13 @@ function declineFirstTimeImport() {
     v-if="errorDialogVisible"
     v-model="errorDialogVisible"
     max-width="480"
+    role="alertdialog"
     aria-labelledby="import-error-title"
+    aria-describedby="import-error-description"
   >
     <v-card>
-      <v-card-title id="import-error-title">Import failed</v-card-title>
-      <v-card-text>{{ importError }}</v-card-text>
+      <v-card-title id="import-error-title" tag="h2">Import failed</v-card-title>
+      <v-card-text id="import-error-description">{{ importError }}</v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" @click="errorDialogVisible = false">OK</v-btn>
@@ -520,6 +544,11 @@ function declineFirstTimeImport() {
 .favorite-row {
   content-visibility: auto;
   contain-intrinsic-size: 64px;
+}
+
+.favorite-delete {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .favorites-bottom-navigation {

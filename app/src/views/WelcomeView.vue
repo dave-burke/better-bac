@@ -8,6 +8,7 @@ import { usePersistenceStore } from '../stores/persistence'
 
 const COUNTDOWN_TICK_MS = 250
 const MILLISECONDS_PER_SECOND = 1_000
+const CONTINUE_LABEL = 'Continue'
 
 const router = useRouter()
 const domain = useDomainStore()
@@ -81,20 +82,33 @@ function acknowledge() {
       </v-card-text>
     </v-card>
 
-    <p v-if="!continueEnabled" class="text-body-medium text-medium-emphasis mt-4 text-center">
+    <p
+      v-if="!continueEnabled"
+      class="text-body-medium text-medium-emphasis mt-4 text-center"
+      aria-hidden="true"
+    >
       You can continue in {{ remainingSeconds }}
       {{ remainingSeconds === 1 ? 'second' : 'seconds' }}.
     </p>
+    <span role="status" class="d-sr-only">
+      {{ continueEnabled ? 'You can continue now.' : '' }}
+    </span>
   </v-container>
 
   <v-bottom-navigation
+    tag="nav"
     grow
     role="navigation"
     aria-label="Welcome actions"
     class="welcome-bottom-navigation"
   >
-    <v-btn value="continue" :disabled="!continueEnabled" @click="acknowledge">
-      <span>Ok, I've read this. Let's continue...</span>
+    <v-btn
+      value="continue"
+      :disabled="!continueEnabled"
+      :aria-label="CONTINUE_LABEL"
+      @click="acknowledge"
+    >
+      <span>{{ CONTINUE_LABEL }}</span>
     </v-btn>
   </v-bottom-navigation>
 </template>
@@ -115,5 +129,9 @@ function acknowledge() {
 
 .welcome-bottom-navigation {
   border-top: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.welcome-bottom-navigation :deep(.v-btn) {
+  max-width: none;
 }
 </style>

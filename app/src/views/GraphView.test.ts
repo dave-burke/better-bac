@@ -39,7 +39,7 @@ async function setup({
 }
 
 function chart(): HTMLElement {
-  return screen.getByLabelText('Estimated BAC over time chart')
+  return screen.getByRole('figure', { name: 'Estimated BAC over time chart' })
 }
 
 describe('GraphView', () => {
@@ -98,6 +98,44 @@ describe('GraphView', () => {
     expect(screen.getByText('No drinks recorded yet')).toBeInTheDocument()
     expect(screen.queryByLabelText('Estimated BAC over time chart')).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'Project to zero' })).not.toBeInTheDocument()
+  })
+
+  test('provides a text summary of the charted BAC values and range', async () => {
+    // given
+    const now = Temporal.Now.instant().epochMilliseconds
+    const data = makeDomainData({
+      now,
+      drinks: [
+        makeDrink({
+          name: 'Beer',
+          time: now - 3_600_000,
+          bac: 0.04,
+          origBac: 0.04,
+          bacWhenAdded: 0,
+        }),
+      ],
+      bac: 0.04,
+      prefs: { limit: 0.03 },
+    })
+    const { user } = await setup({ data })
+    await waitFor(() => expect(chart()).toBeInTheDocument())
+
+    // then
+    const summary = screen.getByText(/Last 12 hours: current BAC/)
+    expect(summary).toHaveTextContent('current BAC 0.04')
+    expect(summary).toHaveTextContent('peak BAC 0.04')
+    expect(summary).toHaveTextContent('limit 0.03')
+    expect(summary).toHaveTextContent('1 drink in range')
+    expect(summary).toHaveTextContent('Time to limit 0h40m; time to zero 2h40m.')
+    expect(chart()).toHaveAttribute('aria-describedby', 'bac-chart-summary')
+    expect(screen.getByRole('button', { name: '12 Hours' })).toHaveAttribute('aria-pressed', 'true')
+
+    // when
+    await user.click(screen.getByRole('button', { name: '24 Hours' }))
+
+    // then
+    expect(screen.getByText(/Last 24 hours: current BAC/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '24 Hours' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('shows a range-specific empty state and reveals the chart in All', async () => {
@@ -186,16 +224,14 @@ describe('GraphView', () => {
         (path) => path.getAttribute('stroke') !== null,
       )
     await waitFor(() => {
-      expect(linePaths().some((path) => path.getAttribute('stroke')?.includes('warning'))).toBe(
-        true,
-      )
+      expect(linePaths().some((path) => path.getAttribute('stroke')?.includes('error'))).toBe(true)
       expect(linePaths().some((path) => path.style.strokeDasharray === '2 5')).toBe(true)
     })
 
     const historyPath = linePaths().find(
       (path) => path.getAttribute('stroke') === 'rgb(var(--v-theme-primary))',
     )
-    const limitPath = linePaths().find((path) => path.getAttribute('stroke')?.includes('warning'))
+    const limitPath = linePaths().find((path) => path.getAttribute('stroke')?.includes('error'))
     const projectionPath = linePaths().find((path) => path.style.strokeDasharray === '2 5')
     expect(historyPath).toBeDefined()
     expect(limitPath).toBeDefined()

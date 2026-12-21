@@ -86,6 +86,24 @@ describe('DrinkForm', () => {
     expect(screen.getByRole('button', { name: 'oz' })).not.toHaveClass('v-btn--active')
   })
 
+  test('exposes the volume unit group and announces the live preview politely', async () => {
+    // given
+    const { user } = setup()
+
+    // then
+    const group = screen.getByRole('group', { name: 'Volume units' })
+    expect(group).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'oz' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'ml' })).toHaveAttribute('aria-pressed', 'false')
+
+    // when
+    await user.type(abvInput(), '5')
+    await user.type(volumeInput(), '16')
+
+    // then
+    expect(screen.getByRole('status')).toHaveTextContent(/this drink will add .* to your BAC/i)
+  })
+
   test('pre-fills a template and focuses the selected volume', async () => {
     // given / when
     setup({ initial: { name: 'Wine', abv: 12, vol: 150, units: 'ml' } })
@@ -239,6 +257,7 @@ describe('DrinkForm', () => {
     expect(screen.getByText('Drink abv was invalid')).toBeInTheDocument()
     expect(screen.getByText('Drink volume was invalid')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
+    await waitFor(() => expect(nameInput()).toHaveFocus())
 
     // when
     await user.type(nameInput(), '   ')
@@ -254,6 +273,37 @@ describe('DrinkForm', () => {
     expect(nameInput()).toHaveValue('   ')
     expect(abvInput()).toHaveValue('101')
     expect(volumeInput()).toHaveValue('0')
+  })
+
+  test('focuses the first invalid field in visual order', async () => {
+    // given
+    const { user, onSubmit } = setup()
+    await user.type(nameInput(), 'Beer')
+    await user.type(abvInput(), '101')
+    await user.type(volumeInput(), '16')
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Add Drink' }))
+
+    // then
+    expect(onSubmit).not.toHaveBeenCalled()
+    await waitFor(() => expect(abvInput()).toHaveFocus())
+  })
+
+  test('focuses the time field when the entered time cannot be resolved', async () => {
+    // given
+    const { user, onSubmit } = setup()
+    await user.type(nameInput(), 'Beer')
+    await user.type(abvInput(), '5')
+    await user.type(volumeInput(), '16')
+    await user.clear(timeInput())
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Add Drink' }))
+
+    // then
+    expect(onSubmit).not.toHaveBeenCalled()
+    await waitFor(() => expect(timeInput()).toHaveFocus())
   })
 
   test('submits a trimmed valid drink', async () => {

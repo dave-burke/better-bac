@@ -15,7 +15,7 @@ function goBack() {
   <v-container class="py-4 pb-8" max-width="720">
     <v-card>
       <v-card-title tag="h2">User Manual</v-card-title>
-      <v-list class="py-0" aria-label="User Manual topics">
+      <v-list class="py-0" role="navigation" aria-label="User Manual topics">
         <v-list-item
           v-for="topic in MANUAL_TOPICS"
           :key="topic.slug"
@@ -28,6 +28,7 @@ function goBack() {
   </v-container>
 
   <v-bottom-navigation
+    tag="nav"
     grow
     role="navigation"
     aria-label="User manual actions"

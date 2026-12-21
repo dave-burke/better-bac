@@ -61,6 +61,7 @@ function goBack() {
   </v-container>
 
   <v-bottom-navigation
+    tag="nav"
     grow
     role="navigation"
     aria-label="About actions"

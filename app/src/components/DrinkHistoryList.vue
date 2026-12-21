@@ -34,24 +34,24 @@ function timeLeftInSystem(drink: Drink): string {
 
 <template>
   <v-card>
-    <v-card-title>Drinks you've had</v-card-title>
+    <v-card-title tag="h2" class="text-wrap">Drinks you've had</v-card-title>
 
     <v-card-text v-if="!hasDrinks" class="text-medium-emphasis">
       No drinks recorded yet.
     </v-card-text>
 
-    <v-list v-else class="py-0">
+    <v-list v-else class="py-0" role="list" aria-label="Drink history">
       <template v-for="(drink, index) in drinks" :key="`${drink.time}-${index}`">
         <v-list-subheader v-if="showDivider(index)" class="text-label-large font-weight-medium">
           {{ divideHistory(drink) }}
         </v-list-subheader>
 
-        <v-list-item class="drink-row">
-          <div class="d-flex justify-space-between align-start ga-3">
-            <div class="text-title-medium font-weight-medium">
+        <v-list-item class="drink-row" role="listitem">
+          <div class="d-flex flex-wrap justify-space-between align-start ga-2">
+            <div class="text-title-medium font-weight-medium drink-name">
               {{ formatName(drink.name) }}
             </div>
-            <div class="text-body-small text-medium-emphasis text-no-wrap">
+            <div class="text-body-small text-medium-emphasis text-no-wrap flex-shrink-0">
               {{ drinkDateTime(drink) }}
             </div>
           </div>
@@ -72,6 +72,7 @@ function timeLeftInSystem(drink: Drink): string {
                   icon="mdi-dots-vertical"
                   variant="text"
                   size="small"
+                  class="drink-actions"
                   :aria-label="`Actions for ${drink.name}`"
                 />
               </template>
@@ -89,3 +90,15 @@ function timeLeftInSystem(drink: Drink): string {
     </v-list>
   </v-card>
 </template>
+
+<style scoped>
+.drink-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.drink-actions {
+  min-width: 44px;
+  min-height: 44px;
+}
+</style>

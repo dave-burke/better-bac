@@ -27,6 +27,7 @@ function onSubmit(draft: DrinkDraft) {
 
 <template>
   <v-container class="py-4 pb-12" max-width="720">
+    <h2 class="text-headline-small mb-4">Add a drink</h2>
     <DrinkForm
       :initial="template"
       :prefs="domain.prefs"
@@ -37,6 +38,7 @@ function onSubmit(draft: DrinkDraft) {
   </v-container>
 
   <v-bottom-navigation
+    tag="nav"
     grow
     role="navigation"
     aria-label="Custom drink actions"
