@@ -40,7 +40,7 @@
       "Prediction of Blood Alcohol Concentrations in Human Subjects" by Watson et al. As of December
       13th, 2010,
       <a
-        href="http://dionysus.psych.wisc.edu/lit/Articles/WatsonP1981a.pdf"
+        href="https://dionysus.psych.wisc.edu/documents/WatsonP1981a.pdf"
         target="_blank"
         rel="noopener noreferrer"
         >the PDF</a

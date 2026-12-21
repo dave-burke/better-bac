@@ -73,23 +73,16 @@
     <ol>
       <li>
         What Alcohol Actually Does to Your Brain and Body (<a
-          href="http://m.lifehacker.com/5684996/what-alcohol-actually-does-to-your-brain-and-body"
+          href="https://lifehacker.com/what-alcohol-actually-does-to-your-brain-and-body-5684996"
           target="_blank"
           rel="noopener noreferrer"
           >Lifehacker.com</a
         >)
       </li>
-      <li>
-        Effects of Alcohol on Your Body (<a
-          href="http://www.princeton.edu/uhs/healthy-living/hot-topics/alcohol/"
-          target="_blank"
-          rel="noopener noreferrer"
-          >Princeton University Health Services</a
-        >)
-      </li>
+      <li>Effects of Alcohol on Your Body (Princeton University Health Services)</li>
       <li>
         Alcohol Absorption, Distribution &amp; Elimination (<a
-          href="http://forcon.ca/learning/alcohol.html"
+          href="https://web.archive.org/web/20110208030026/http://www.forcon.ca/learning/alcohol.html"
           target="_blank"
           rel="noopener noreferrer"
           >FORCON Forensic Consulting</a
