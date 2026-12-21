@@ -239,6 +239,7 @@ function handleAlarmSnackbar(visible: boolean) {
 
 @media (display-mode: standalone) {
   .v-bottom-navigation {
+    height: calc(56px + env(safe-area-inset-bottom, 0px)) !important;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
