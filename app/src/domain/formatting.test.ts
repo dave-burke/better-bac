@@ -9,81 +9,86 @@ import {
   formatTime,
   formatVol,
 } from './formatting'
-import legacy from './fixtures/legacy-parity.json'
 
 const timeZone = 'UTC'
 
-type FormattingCase = {
-  epoch: number
-  time: string
-  date: string
-  dateWithYear: string
-  dateTime: string
-}
-
-type ValueFormattingCase = {
-  name: string
-  formattedName: string
-  abv: number
-  formattedAbv: string
-  vol: number
-  units: string
-  formattedVol: string
-  bac: number
-  formattedBac: string
-}
-
-const formattingCases = legacy.formatting as unknown as (FormattingCase | ValueFormattingCase)[]
-
-function instant(epoch: number): Temporal.Instant {
-  return Temporal.Instant.fromEpochMilliseconds(epoch)
+function instant(iso: string): Temporal.Instant {
+  return Temporal.Instant.from(iso)
 }
 
 describe('formatting', () => {
-  describe('date/time formatting', () => {
-    test('matches legacy formatting outside the approved midnight change', () => {
-      // given
-      const cases = formattingCases.filter(
-        (entry): entry is FormattingCase => 'epoch' in entry && !entry.time.startsWith('0:'),
-      )
-
-      // when / then
-      for (const { epoch, time, date, dateWithYear, dateTime } of cases) {
-        expect(formatTime(instant(epoch), timeZone)).toBe(time)
-        expect(formatDate(instant(epoch), timeZone)).toBe(date)
-        expect(formatDate(instant(epoch), timeZone, true)).toBe(dateWithYear)
-        expect(formatDateTime(instant(epoch), timeZone)).toBe(dateTime)
-      }
+  describe('time formatting', () => {
+    test('formats morning and evening hours with AM/PM', () => {
+      expect(formatTime(instant('2024-01-15T01:02:00Z'), timeZone)).toBe('1:02 AM')
+      expect(formatTime(instant('2024-01-15T11:59:00Z'), timeZone)).toBe('11:59 AM')
+      expect(formatTime(instant('2024-01-15T13:09:00Z'), timeZone)).toBe('1:09 PM')
+      expect(formatTime(instant('2024-01-15T23:59:00Z'), timeZone)).toBe('11:59 PM')
     })
 
-    test('renders midnight as 12:xx AM (approved behavior change)', () => {
+    test('formats noon as 12 PM', () => {
+      expect(formatTime(instant('2024-01-15T12:00:00Z'), timeZone)).toBe('12:00 PM')
+      expect(formatTime(instant('2024-01-15T12:05:00Z'), timeZone)).toBe('12:05 PM')
+    })
+
+    test('formats the midnight hour as 12 AM', () => {
+      expect(formatTime(instant('2024-01-15T00:00:00Z'), timeZone)).toBe('12:00 AM')
+      expect(formatTime(instant('2024-01-15T00:59:00Z'), timeZone)).toBe('12:59 AM')
+    })
+  })
+
+  describe('date formatting', () => {
+    test('formats single-digit month and day with and without year', () => {
       // given
-      const cases = formattingCases.filter(
-        (entry): entry is FormattingCase => 'epoch' in entry && entry.time.startsWith('0:'),
-      )
-      expect(cases.length).toBeGreaterThan(0)
+      const value = instant('2024-01-05T12:00:00Z')
 
       // when / then
-      for (const { epoch, time, date } of cases) {
-        const expectedTime = time.replace(/^0:/, '12:')
-        expect(formatTime(instant(epoch), timeZone)).toBe(expectedTime)
-        expect(formatDateTime(instant(epoch), timeZone)).toBe(`${date} ${expectedTime}`)
-      }
+      expect(formatDate(value, timeZone)).toBe('1/5')
+      expect(formatDate(value, timeZone, true)).toBe('1/5/2024')
+    })
+
+    test('formats double-digit month and day with and without year', () => {
+      // given
+      const value = instant('2023-12-31T12:00:00Z')
+
+      // when / then
+      expect(formatDate(value, timeZone)).toBe('12/31')
+      expect(formatDate(value, timeZone, true)).toBe('12/31/2023')
+    })
+
+    test('combines date and time', () => {
+      expect(formatDateTime(instant('2024-01-15T13:09:00Z'), timeZone)).toBe('1/15 1:09 PM')
+      expect(formatDateTime(instant('2024-01-15T00:05:00Z'), timeZone)).toBe('1/15 12:05 AM')
+    })
+
+    test('uses the requested timezone', () => {
+      // given
+      const value = instant('2024-01-15T00:05:00Z')
+
+      // when / then
+      expect(formatDateTime(value, 'UTC')).toBe('1/15 12:05 AM')
+      expect(formatDateTime(value, 'America/Los_Angeles')).toBe('1/14 4:05 PM')
     })
   })
 
   describe('value formatting', () => {
-    test('formats names, ABV, volume, and BAC', () => {
-      // given
-      const entry = formattingCases.find(
-        (item): item is ValueFormattingCase => 'formattedBac' in item,
-      )!
+    test('returns drink names unchanged', () => {
+      expect(formatName('Rum & Cola')).toBe('Rum & Cola')
+    })
 
-      // when / then
-      expect(formatName(entry.name)).toBe(entry.formattedName)
-      expect(formatAbv(entry.abv)).toBe(entry.formattedAbv)
-      expect(formatVol(entry.vol, entry.units)).toBe(entry.formattedVol)
-      expect(formatBac(entry.bac)).toBe(entry.formattedBac)
+    test('formats ABV as a percentage', () => {
+      expect(formatAbv(5)).toBe('5%')
+      expect(formatAbv(12.5)).toBe('12.5%')
+    })
+
+    test('formats volume with its units', () => {
+      expect(formatVol(355, 'ml')).toBe('355ml')
+      expect(formatVol(1.5, 'oz')).toBe('1.5oz')
+      expect(formatVol(12, { units: 'oz' })).toBe('12oz')
+    })
+
+    test('rounds BAC to four decimal places', () => {
+      expect(formatBac(0.123456)).toBe('0.1235')
+      expect(formatBac(0.08)).toBe('0.08')
     })
   })
 })

@@ -45,7 +45,9 @@ const emit = defineEmits<{
 
 const formRef = ref<ValidatableForm | null>(null)
 const nameField = ref<FieldRef | null>(null)
+const abvField = ref<FieldRef | null>(null)
 const volumeField = ref<FieldRef | null>(null)
+const timeField = ref<FieldRef | null>(null)
 
 const name = ref(props.initial?.name ?? '')
 const abv = ref(props.initial ? String(props.initial.abv) : '')
@@ -72,6 +74,17 @@ function focusField(field: FieldRef | null, select = false) {
   if (select) {
     input.select()
   }
+}
+
+function focusFirstInvalidField(result: ReturnType<typeof validateDrink>) {
+  const fields = [
+    { name: 'name', ref: nameField },
+    { name: 'abv', ref: abvField },
+    { name: 'vol', ref: volumeField },
+    { name: 'time', ref: timeField },
+  ] as const
+  const invalid = fields.find(({ name }) => result.issues.some((issue) => issue.field === name))
+  focusField(invalid?.ref.value ?? nameField.value)
 }
 
 onMounted(() => {
@@ -183,11 +196,15 @@ async function onSubmit() {
   const validation = await formRef.value?.validate()
   const time = submittedTime()
   if (time === null) {
+    await nextTick()
+    focusField(timeField.value)
     return
   }
 
   const result = validateDrink({ ...candidate(), time })
   if (!validation?.valid || !result.valid || !result.drink) {
+    await nextTick()
+    focusFirstInvalidField(result)
     return
   }
 
@@ -205,25 +222,40 @@ async function onSubmit() {
       :rules="nameRules"
     />
 
-    <v-text-field v-model="abv" label="A.B.V." suffix="%" inputmode="decimal" :rules="abvRules" />
+    <v-text-field
+      ref="abvField"
+      v-model="abv"
+      label="A.B.V."
+      suffix="%"
+      inputmode="decimal"
+      :rules="abvRules"
+    />
 
-    <div class="d-flex align-start ga-3">
+    <div class="d-flex flex-wrap align-start ga-3">
       <v-text-field
         ref="volumeField"
         v-model="vol"
         label="Volume"
         inputmode="decimal"
-        class="flex-grow-1"
+        class="flex-grow-1 volume-field"
         :rules="volumeRules"
       />
 
-      <v-btn-toggle v-model="units" mandatory variant="outlined" class="mt-2">
-        <v-btn value="oz" type="button">oz</v-btn>
-        <v-btn value="ml" type="button">ml</v-btn>
+      <v-btn-toggle
+        v-model="units"
+        mandatory
+        variant="outlined"
+        class="mt-2 flex-shrink-0"
+        role="group"
+        aria-label="Volume units"
+      >
+        <v-btn value="oz" type="button" :aria-pressed="units === 'oz'">oz</v-btn>
+        <v-btn value="ml" type="button" :aria-pressed="units === 'ml'">ml</v-btn>
       </v-btn-toggle>
     </div>
 
     <v-text-field
+      ref="timeField"
       v-model="timeText"
       label="Time"
       type="time"
@@ -233,7 +265,7 @@ async function onSubmit() {
       @update:model-value="timeEdited = true"
     />
 
-    <p v-if="previewText" class="text-body-medium mt-2">
+    <p class="text-body-medium mt-2" role="status" aria-live="polite" aria-atomic="true">
       {{ previewText }}
     </p>
 
@@ -243,3 +275,9 @@ async function onSubmit() {
     </div>
   </v-form>
 </template>
+
+<style scoped>
+.volume-field {
+  min-width: 0;
+}
+</style>

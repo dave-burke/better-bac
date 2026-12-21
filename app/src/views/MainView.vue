@@ -62,7 +62,14 @@ function undoDelete() {
     <DrinkHistoryList :drinks="domain.state.drinks" @delete="deleteDrink" @add-again="addAgain" />
   </v-container>
 
-  <v-snackbar v-model="undoVisible" :timeout="UNDO_TIMEOUT_MS" location="bottom">
+  <v-snackbar
+    v-model="undoVisible"
+    :timeout="UNDO_TIMEOUT_MS"
+    location="bottom"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  >
     <span v-if="lastDeleted">Deleted {{ lastDeleted.name }}.</span>
     <template #actions>
       <v-btn variant="text" @click="undoDelete">Undo</v-btn>
@@ -70,6 +77,7 @@ function undoDelete() {
   </v-snackbar>
 
   <v-bottom-navigation
+    tag="nav"
     grow
     role="navigation"
     aria-label="Main actions"

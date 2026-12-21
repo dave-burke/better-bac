@@ -5,7 +5,9 @@ import { useRoute, useRouter } from 'vue-router'
 import BacChart from '../components/BacChart.vue'
 import { useBacRefresh } from '../composables/useBacRefresh'
 import { systemClock, systemTimeZone } from '../domain/clock'
+import { formatBac } from '../domain/formatting'
 import { bacYMax, buildBacSeries, type GraphRange } from '../domain/graph'
+import { statusTimes } from '../domain/history'
 import { useDomainStore } from '../stores/domain'
 
 const domain = useDomainStore()
@@ -40,6 +42,39 @@ const peakBac = computed(() => {
 
 const yMax = computed(() => bacYMax(peakBac.value, domain.prefs.limit))
 
+const RANGE_LABELS: Record<GraphRange, string> = {
+  '12h': 'Last 12 hours',
+  '24h': 'Last 24 hours',
+  all: 'All recorded drinks',
+}
+const rangeLabel = computed(() => RANGE_LABELS[range.value])
+
+const drinksInRange = computed(() => {
+  const now = systemClock().epochMilliseconds
+  return domain.state.drinks.filter(
+    (drink) => drink.time >= series.value.domainStart && drink.time <= now,
+  ).length
+})
+
+const chartSummary = computed(() => {
+  if (!hasDrinks.value) {
+    return 'No drinks recorded yet. Add a drink to see estimated BAC over time.'
+  }
+  if (!showChart.value) {
+    return `${rangeLabel.value}: no drinks in this time window.`
+  }
+
+  const parts = [
+    `${rangeLabel.value}: current BAC ${formatBac(domain.state.bac)}, peak BAC ${formatBac(peakBac.value)}, limit ${formatBac(domain.prefs.limit)}.`,
+    `${drinksInRange.value} ${drinksInRange.value === 1 ? 'drink' : 'drinks'} in range.`,
+  ]
+  if (domain.state.bac > 0) {
+    const times = statusTimes(domain.state, domain.prefs)
+    parts.push(`Time to limit ${times.timeToLimit}; time to zero ${times.timeToZero}.`)
+  }
+  return parts.join(' ')
+})
+
 function setRange(value: unknown) {
   if (value === '12h' || value === '24h' || value === 'all') {
     range.value = value
@@ -71,6 +106,7 @@ function goBack() {
             :domain-end="series.domainEnd"
             :y-max="yMax"
             :time-zone="timeZone"
+            described-by="bac-chart-summary"
           />
         </div>
 
@@ -90,17 +126,22 @@ function goBack() {
           <div>Try 24 Hours or All to see more history.</div>
         </v-alert>
 
+        <p id="bac-chart-summary" class="text-body-medium mb-4">
+          {{ chartSummary }}
+        </p>
+
         <div class="d-flex flex-column ga-3">
           <v-btn-toggle
             :model-value="range"
             mandatory
             divided
+            role="group"
             aria-label="Graph time range"
             @update:model-value="setRange"
           >
-            <v-btn value="12h">12 Hours</v-btn>
-            <v-btn value="24h">24 Hours</v-btn>
-            <v-btn value="all">All</v-btn>
+            <v-btn value="12h" :aria-pressed="range === '12h'">12 Hours</v-btn>
+            <v-btn value="24h" :aria-pressed="range === '24h'">24 Hours</v-btn>
+            <v-btn value="all" :aria-pressed="range === 'all'">All</v-btn>
           </v-btn-toggle>
 
           <v-switch
@@ -118,6 +159,7 @@ function goBack() {
   </v-container>
 
   <v-bottom-navigation
+    tag="nav"
     grow
     role="navigation"
     aria-label="Graph actions"

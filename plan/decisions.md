@@ -47,6 +47,18 @@ Fix bugs and quirks rather than preserving them, but confirm each behavior chang
 
 Favorite-drink imports must not overwrite the user's volume. Volume is a user-specific serving size, not official data: a beer may come in 12oz or 16oz, and an import must not replace the user's usual serving.
 
+The completed parity audit confirmed these intentional differences:
+
+- **Midnight formatting:** `formatTime` renders `00:00`–`00:59` as `12:xx AM`; `formatDateTime` inherits the same correction.
+- **Drink validation:** `validateDrink` rejects `null`, `undefined`, non-object values, non-finite numbers, unsupported units, invalid optional timestamps, non-string or blank names, and names that become empty after trimming. It accepts `abv === 100` (`0 < abv <= 100`). Valid names are trimmed before storage.
+- **Favorite-drink logging and imports:** Logging a brand-new favorite starts at `count: 1` rather than `count: 0`, and changes to `units` update the favorite's `updated` timestamp just like `abv` and `vol` changes. Updating an existing favorite from a feed preserves the user's `vol`, `units`, `count`, and `lastTime`; only `abv` and the feed timestamp change. New feed entries still start with `count: 0` and `lastTime: 0`.
+- **Default preferences:** Added `theme: 'system'`; changed `alarms` from `true` to `false` so browser notification permission is requested only after the user opts in.
+- **Preference normalization and validation:** Numeric strings are normalized to numbers, invalid values fall back to defaults, and bounded values are clamped with structured issues. `validatePrefsField` validates inline without silent coercion. `convertPrefsUnits` rounds imperial weight to whole pounds (`kgToLbsWhole`), keeps one decimal in metric, and clamps converted values to profile bounds.
+- **Applying preference changes:** `setPrefs` immediately runs `recalculateForPrefs` on existing drinks when calculation inputs change, keeping current BAC and per-drink values consistent with the selected profile, units, and formula.
+- **Drink time resolution:** `resolvePastTime` subtracts one calendar day with `Temporal.ZonedDateTime`, preserving wall-clock time across DST transitions instead of subtracting `86_400_000` ms.
+- **Equal-timestamp history entries:** `formatTimeToProcess` matches the actual drink entry by identity, so drinks sharing an identical millisecond timestamp each display their own cumulative time remaining rather than both using the older entry's value.
+- **Alarms and persistence:** Notifications are best-effort web notifications with `visibilitychange` catch-up; notification taps open `/` rather than a dashboard stage. State, preferences, and favorites share one versioned `localStorage` envelope instead of `Mojo.Depot` and cookies. There is no old-app data migration.
+
 ## BAC calculation model
 
 **Decision:** Keep the legacy profile and calculation model: male/female, Widmark/Watson, imperial/metric, editable limit, age, and fixed 0.015 BAC/hour decay.

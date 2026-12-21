@@ -28,19 +28,21 @@ export function formatBacDelta(drink: Pick<Drink, 'bacWhenAdded' | 'origBac'>): 
   return `${roundedBacWhenAdded}->${roundedNewBac}`
 }
 
-export function formatTimeToProcess(drinks: readonly Drink[], drink: Pick<Drink, 'time'>): string {
-  let bacAhead = 0
-  for (let i = drinks.length - 1; i >= 0; i--) {
-    const current = drinks[i]!
-    bacAhead += current.bac
-    if (drink.time === current.time) {
-      if (bacAhead === 0) {
-        return ''
-      }
-      return 'Time left in your system: ' + calcTimeTo(bacAhead, 0)
-    }
+export function formatTimeToProcess(drinks: readonly Drink[], drink: Drink): string {
+  const drinkIndex = drinks.indexOf(drink)
+  if (drinkIndex === -1) {
+    return 'N/A'
   }
-  return 'N/A'
+
+  let bacAhead = 0
+  for (let i = drinks.length - 1; i >= drinkIndex; i--) {
+    bacAhead += drinks[i]!.bac
+  }
+
+  if (bacAhead === 0) {
+    return ''
+  }
+  return 'Time left in your system: ' + calcTimeTo(bacAhead, 0)
 }
 
 export function timeToLimit(state: BacState, prefs: Prefs, asInt: true): number

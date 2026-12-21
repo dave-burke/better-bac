@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { cmToIn, inToCm, kgToLbsWhole, lbsToKg } from './conversions'
 import { createDefaultPrefs } from './defaults'
-import legacy from './fixtures/legacy-parity.json'
 import type { RawPrefs } from './types'
 import {
   convertPrefsUnits,
@@ -12,59 +10,8 @@ import {
   type PrefsNumericField,
 } from './validation'
 
-type ValidationCase = {
-  input: Record<string, unknown>
-  expected: {
-    height: unknown
-    weight: unknown
-    age: unknown
-    limit: unknown
-  }
-  dialogs: string[]
-}
-
-function expectedNumber(value: unknown): number {
-  return typeof value === 'number' ? value : Number(value)
-}
-
 describe('validation', () => {
   describe('normalizePrefs', () => {
-    test('matches legacy normalization for raw profile values', () => {
-      // given
-      const cases = legacy.validation as ValidationCase[]
-      const defaults = createDefaultPrefs()
-
-      // when / then
-      for (const { input, expected, dialogs } of cases) {
-        const result = normalizePrefs({ ...defaults, ...input } as RawPrefs, defaults)
-        expect(result.values.height).toBe(expectedNumber(expected.height))
-        expect(result.values.weight).toBe(expectedNumber(expected.weight))
-        expect(result.values.age).toBe(expectedNumber(expected.age))
-        expect(result.values.limit).toBe(expectedNumber(expected.limit))
-
-        const numberIssues = result.issues
-          .filter((issue) => issue.code === 'not-a-number')
-          .map((issue) => issue.message)
-        expect(numberIssues).toEqual(dialogs)
-      }
-    })
-
-    test('defaults an empty or missing age', () => {
-      // given
-      const defaults = createDefaultPrefs()
-      const inputs: RawPrefs[] = [
-        { ...defaults, age: '' },
-        { ...defaults, age: undefined },
-      ]
-
-      // when / then
-      for (const raw of inputs) {
-        const result = normalizePrefs(raw, defaults)
-        expect(result.values.age).toBe(defaults.age)
-        expect(result.issues.some((issue) => issue.field === 'age')).toBe(true)
-      }
-    })
-
     test('normalizes numeric form strings to numbers', () => {
       // given
       const defaults = createDefaultPrefs()
@@ -86,6 +33,256 @@ describe('validation', () => {
         age: 30,
         limit: 0.05,
       })
+      expect(result.issues).toEqual([])
+    })
+
+    test('defaults invalid values and reports not-a-number issues', () => {
+      // given
+      const defaults = createDefaultPrefs()
+      const cases: Array<{
+        raw: RawPrefs
+        field: 'height' | 'weight' | 'age' | 'limit'
+        expected: number
+        message: string
+      }> = [
+        {
+          raw: { height: 'abc' },
+          field: 'height',
+          expected: 68,
+          message: 'Height must be a number',
+        },
+        {
+          raw: { height: Number.NaN },
+          field: 'height',
+          expected: 68,
+          message: 'Height must be a number',
+        },
+        {
+          raw: { weight: 'abc' },
+          field: 'weight',
+          expected: 180,
+          message: 'Weight must be a number',
+        },
+        {
+          raw: { weight: Number.NaN },
+          field: 'weight',
+          expected: 180,
+          message: 'Weight must be a number',
+        },
+        {
+          raw: { age: 'abc' },
+          field: 'age',
+          expected: 25,
+          message: 'Age must be a number',
+        },
+        {
+          raw: { age: Number.NaN },
+          field: 'age',
+          expected: 25,
+          message: 'Age must be a number',
+        },
+        {
+          raw: { limit: 'abc' },
+          field: 'limit',
+          expected: 0.08,
+          message: 'Limit must be a number',
+        },
+        {
+          raw: { limit: Number.NaN },
+          field: 'limit',
+          expected: 0.08,
+          message: 'Limit must be a number',
+        },
+      ]
+
+      // when / then
+      for (const { raw, field, expected, message } of cases) {
+        const result = normalizePrefs({ ...defaults, ...raw }, defaults)
+        expect(result.values[field]).toBe(expected)
+        expect(result.issues).toEqual([{ field, code: 'not-a-number', message }])
+      }
+    })
+
+    test('clamps height and weight to their bounds', () => {
+      // given
+      const defaults = createDefaultPrefs()
+      const cases: Array<{
+        raw: RawPrefs
+        field: 'height' | 'weight'
+        expected: number
+        issue?: 'below-minimum' | 'above-maximum'
+      }> = [
+        { raw: { height: 0 }, field: 'height', expected: 1, issue: 'below-minimum' },
+        { raw: { height: -5 }, field: 'height', expected: 1, issue: 'below-minimum' },
+        { raw: { height: 301 }, field: 'height', expected: 300, issue: 'above-maximum' },
+        { raw: { height: 1 }, field: 'height', expected: 1 },
+        { raw: { height: 300 }, field: 'height', expected: 300 },
+        { raw: { weight: 0 }, field: 'weight', expected: 1, issue: 'below-minimum' },
+        {
+          raw: { weight: 1001 },
+          field: 'weight',
+          expected: 1000,
+          issue: 'above-maximum',
+        },
+        { raw: { weight: 1 }, field: 'weight', expected: 1 },
+        { raw: { weight: 1000 }, field: 'weight', expected: 1000 },
+      ]
+
+      // when / then
+      for (const { raw, field, expected, issue } of cases) {
+        const result = normalizePrefs({ ...defaults, ...raw }, defaults)
+        expect(result.values[field]).toBe(expected)
+        expect(
+          result.issues.map(({ field: issueField, code }) => ({ field: issueField, code })),
+        ).toEqual(issue ? [{ field, code: issue }] : [])
+      }
+    })
+
+    test('defaults, floors, and clamps age values', () => {
+      // given
+      const defaults = createDefaultPrefs()
+      const cases: Array<{
+        raw: RawPrefs
+        expected: number
+        issue?: 'not-a-number' | 'below-minimum' | 'above-maximum'
+      }> = [
+        { raw: { age: '' }, expected: 25, issue: 'not-a-number' },
+        { raw: { age: undefined }, expected: 25, issue: 'not-a-number' },
+        { raw: { age: null }, expected: 1, issue: 'below-minimum' },
+        { raw: { age: 0 }, expected: 1, issue: 'below-minimum' },
+        { raw: { age: 121 }, expected: 120, issue: 'above-maximum' },
+        { raw: { age: 25.9 }, expected: 25 },
+        { raw: { age: '25.9' }, expected: 25 },
+        { raw: { age: ' 25 ' }, expected: 25 },
+        { raw: { age: 1 }, expected: 1 },
+        { raw: { age: 120 }, expected: 120 },
+      ]
+
+      // when / then
+      for (const { raw, expected, issue } of cases) {
+        const result = normalizePrefs({ ...defaults, ...raw }, defaults)
+        expect(result.values.age).toBe(expected)
+        expect(result.issues.map(({ code }) => code)).toEqual(issue ? [issue] : [])
+      }
+    })
+
+    test('clamps limit values and accepts its zero boundary', () => {
+      // given
+      const defaults = createDefaultPrefs()
+      const cases: Array<{
+        raw: RawPrefs
+        expected: number
+        issue?: 'below-minimum' | 'above-maximum'
+      }> = [
+        { raw: { limit: '' }, expected: 0 },
+        { raw: { limit: null }, expected: 0 },
+        { raw: { limit: -0.1 }, expected: 0, issue: 'below-minimum' },
+        { raw: { limit: 1.1 }, expected: 1, issue: 'above-maximum' },
+        { raw: { limit: 0 }, expected: 0 },
+        { raw: { limit: 1 }, expected: 1 },
+      ]
+
+      // when / then
+      for (const { raw, expected, issue } of cases) {
+        const result = normalizePrefs({ ...defaults, ...raw }, defaults)
+        expect(result.values.limit).toBe(expected)
+        expect(result.issues.map(({ code }) => code)).toEqual(issue ? [issue] : [])
+      }
+    })
+
+    test('defaults missing history limits without issues', () => {
+      // given
+      const defaults = createDefaultPrefs()
+      const raw: RawPrefs = {
+        ...defaults,
+        historyMaxDays: undefined,
+        historyMaxLength: undefined,
+      }
+
+      // when
+      const result = normalizePrefs(raw, defaults)
+
+      // then
+      expect(result.values.historyMaxDays).toBe(7)
+      expect(result.values.historyMaxLength).toBe(30)
+      expect(result.issues).toEqual([])
+    })
+
+    test('defaults non-finite history limits and reports issues', () => {
+      // given
+      const defaults = createDefaultPrefs()
+      const cases: Array<{
+        raw: RawPrefs
+        field: 'historyMaxDays' | 'historyMaxLength'
+        expected: number
+      }> = [
+        { raw: { historyMaxDays: Number.NaN }, field: 'historyMaxDays', expected: 7 },
+        {
+          raw: { historyMaxDays: Number.POSITIVE_INFINITY },
+          field: 'historyMaxDays',
+          expected: 7,
+        },
+        { raw: { historyMaxLength: Number.NaN }, field: 'historyMaxLength', expected: 30 },
+        {
+          raw: { historyMaxLength: Number.POSITIVE_INFINITY },
+          field: 'historyMaxLength',
+          expected: 30,
+        },
+      ]
+
+      // when / then
+      for (const { raw, field, expected } of cases) {
+        const result = normalizePrefs({ ...defaults, ...raw }, defaults)
+        expect(result.values[field]).toBe(expected)
+        expect(result.issues).toEqual([expect.objectContaining({ field, code: 'not-a-number' })])
+      }
+    })
+
+    test('clamps and floors history limits', () => {
+      // given
+      const defaults = createDefaultPrefs()
+      const cases: Array<{
+        raw: RawPrefs
+        field: 'historyMaxDays' | 'historyMaxLength'
+        expected: number
+        issue?: 'below-minimum' | 'above-maximum'
+      }> = [
+        {
+          raw: { historyMaxDays: 0 },
+          field: 'historyMaxDays',
+          expected: 1,
+          issue: 'below-minimum',
+        },
+        {
+          raw: { historyMaxDays: 32 },
+          field: 'historyMaxDays',
+          expected: 31,
+          issue: 'above-maximum',
+        },
+        {
+          raw: { historyMaxLength: -1 },
+          field: 'historyMaxLength',
+          expected: 0,
+          issue: 'below-minimum',
+        },
+        {
+          raw: { historyMaxLength: 101 },
+          field: 'historyMaxLength',
+          expected: 100,
+          issue: 'above-maximum',
+        },
+        { raw: { historyMaxDays: 7.9 }, field: 'historyMaxDays', expected: 7 },
+        { raw: { historyMaxLength: 30.9 }, field: 'historyMaxLength', expected: 30 },
+      ]
+
+      // when / then
+      for (const { raw, field, expected, issue } of cases) {
+        const result = normalizePrefs({ ...defaults, ...raw }, defaults)
+        expect(result.values[field]).toBe(expected)
+        expect(
+          result.issues.map(({ field: issueField, code }) => ({ field: issueField, code })),
+        ).toEqual(issue ? [{ field, code: issue }] : [])
+      }
     })
   })
 
@@ -110,45 +307,122 @@ describe('validation', () => {
       expect(result.drink).toEqual({ name: 'Beer', abv: 5, vol: 16, units: 'oz' })
     })
 
-    test('rejects null and undefined', () => {
+    test('rejects null, undefined, and non-object input as required', () => {
       // given
-      const inputs = [null, undefined]
+      const inputs: unknown[] = [null, undefined, 'beer', 42, true]
 
       // when / then
       for (const input of inputs) {
         const result = validateDrink(input)
         expect(result.valid).toBe(false)
-        expect(result.issues[0]?.code).toBe('required')
+        expect(result.issues).toEqual([
+          { field: 'drink', code: 'required', message: 'Drink is required' },
+        ])
       }
     })
 
-    test('rejects malformed drinks', () => {
+    test('rejects missing and blank names', () => {
       // given
-      const inputs = [
-        {},
-        { ...validDrink, name: '' },
-        { ...validDrink, name: '   ' },
-        { ...validDrink, vol: 0 },
-        { ...validDrink, vol: -1 },
-        { ...validDrink, vol: 'abc' },
-        { ...validDrink, abv: 0 },
-        { ...validDrink, abv: 100.1 },
-        { ...validDrink, abv: -5 },
-        { ...validDrink, abv: 'abc' },
-        { ...validDrink, units: 'cups' },
-        { ...validDrink, vol: Infinity },
-        { ...validDrink, vol: 'Infinity' },
-        { ...validDrink, time: Number.NaN },
-        { ...validDrink, time: Infinity },
-        { ...validDrink, time: -Infinity },
-        { ...validDrink, time: '1234' },
-        { ...validDrink, vol: true },
-        { ...validDrink, abv: true },
-      ]
+      const inputs: unknown[] = [{}, { ...validDrink, name: '' }, { ...validDrink, name: '   ' }]
 
       // when / then
       for (const input of inputs) {
-        expect(validateDrink(input).valid).toBe(false)
+        const result = validateDrink(input)
+        expect(result.valid).toBe(false)
+        expect(result.issues).toContainEqual({
+          field: 'name',
+          code: 'required',
+          message: 'Drink name was invalid',
+        })
+      }
+    })
+
+    test('rejects invalid volume values', () => {
+      // given
+      const volumes: unknown[] = [
+        0,
+        -1,
+        'abc',
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+        'Infinity',
+        true,
+      ]
+
+      // when / then
+      for (const vol of volumes) {
+        const result = validateDrink({ ...validDrink, vol })
+        expect(result.valid).toBe(false)
+        expect(result.issues).toContainEqual({
+          field: 'vol',
+          code: 'invalid',
+          message: 'Drink volume was invalid',
+        })
+      }
+    })
+
+    test('rejects invalid ABV values', () => {
+      // given
+      const abvValues: unknown[] = [
+        0,
+        100.1,
+        -5,
+        'abc',
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+        'Infinity',
+        true,
+      ]
+
+      // when / then
+      for (const abv of abvValues) {
+        const result = validateDrink({ ...validDrink, abv })
+        expect(result.valid).toBe(false)
+        expect(result.issues).toContainEqual({
+          field: 'abv',
+          code: 'invalid',
+          message: 'Drink abv was invalid',
+        })
+      }
+    })
+
+    test('rejects unsupported units', () => {
+      // given
+      const unitsValues: unknown[] = ['cups', '', undefined, null, 'OZ']
+
+      // when / then
+      for (const units of unitsValues) {
+        const result = validateDrink({ ...validDrink, units })
+        expect(result.valid).toBe(false)
+        expect(result.issues).toContainEqual({
+          field: 'units',
+          code: 'invalid',
+          message: 'Drink units were invalid',
+        })
+      }
+    })
+
+    test('rejects non-finite and non-numeric times', () => {
+      // given
+      const times: unknown[] = [
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+        '1234',
+        null,
+      ]
+
+      // when / then
+      for (const time of times) {
+        const result = validateDrink({ ...validDrink, time })
+        expect(result.valid).toBe(false)
+        expect(result.issues).toContainEqual({
+          field: 'time',
+          code: 'invalid',
+          message: 'Drink time was invalid',
+        })
       }
     })
 
@@ -210,7 +484,18 @@ describe('validation', () => {
 
     test('rejects empty, whitespace, unsupported, and non-numeric values', () => {
       // given
-      const values = ['', '   ', undefined, null, true, {}, 'abc', Number.NaN, Infinity]
+      const values: unknown[] = [
+        '',
+        '   ',
+        undefined,
+        null,
+        true,
+        {},
+        'abc',
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+      ]
 
       // when / then
       for (const field of [
@@ -243,7 +528,7 @@ describe('validation', () => {
       expect(validatePrefsField('limit', '0.05').valid).toBe(true)
     })
 
-    test('rejects values outside each field range', () => {
+    test('rejects values outside each field range instead of clamping them', () => {
       // given
       const cases: Array<[PrefsNumericField, unknown, string]> = [
         ['height', 0.9, 'below-minimum'],
@@ -279,12 +564,12 @@ describe('validation', () => {
       // then
       expect(result).toEqual({
         units: 'metric',
-        height: inToCm(68),
-        weight: lbsToKg(180),
+        height: 172.7,
+        weight: 81.6,
       })
     })
 
-    test('converts metric height and weight to imperial with rounding', () => {
+    test('converts metric height and weight to imperial with whole-pound rounding', () => {
       // given
       const prefs = { units: 'metric' as const, height: 172.7, weight: 81.6 }
 
@@ -294,8 +579,8 @@ describe('validation', () => {
       // then
       expect(result).toEqual({
         units: 'imperial',
-        height: cmToIn(172.7),
-        weight: kgToLbsWhole(81.6),
+        height: 68,
+        weight: 180,
       })
     })
 
@@ -311,22 +596,36 @@ describe('validation', () => {
       )
 
       // then
-      expect(metric.weight).toBe(81.6)
-      expect(roundTripped.weight).toBe(180)
+      expect(metric).toEqual({ units: 'metric', height: 172.7, weight: 81.6 })
+      expect(roundTripped).toEqual({ units: 'imperial', height: 68, weight: 180 })
     })
 
-    test('clamps converted values to the profile bounds', () => {
+    test('clamps converted values to the upper profile bounds', () => {
       // given
-      const imperial = { units: 'imperial' as const, height: 300, weight: 1000 }
-      const metric = { units: 'metric' as const, height: 300, weight: 1000 }
+      const imperial = { units: 'imperial' as const, height: 300, weight: 5000 }
+      const metric = { units: 'metric' as const, height: 1000, weight: 1000 }
 
       // when
       const toMetric = convertPrefsUnits(imperial, 'metric')
       const toImperial = convertPrefsUnits(metric, 'imperial')
 
       // then
-      expect(toMetric.height).toBe(300)
-      expect(toImperial.weight).toBe(1000)
+      expect(toMetric).toEqual({ units: 'metric', height: 300, weight: 1000 })
+      expect(toImperial).toEqual({ units: 'imperial', height: 300, weight: 1000 })
+    })
+
+    test('clamps converted values to the lower profile bounds', () => {
+      // given
+      const imperial = { units: 'imperial' as const, height: 0, weight: 0 }
+      const metric = { units: 'metric' as const, height: 0, weight: 0 }
+
+      // when
+      const toMetric = convertPrefsUnits(imperial, 'metric')
+      const toImperial = convertPrefsUnits(metric, 'imperial')
+
+      // then
+      expect(toMetric).toEqual({ units: 'metric', height: 1, weight: 1 })
+      expect(toImperial).toEqual({ units: 'imperial', height: 1, weight: 1 })
     })
 
     test('keeps values unchanged when the unit system is already selected', () => {
@@ -338,43 +637,6 @@ describe('validation', () => {
 
       // then
       expect(result).toEqual({ units: 'imperial', height: 68, weight: 180 })
-    })
-  })
-
-  describe('normalizePrefs history bounds', () => {
-    test('clamps history limits and defaults invalid values', () => {
-      // given
-      const defaults = createDefaultPrefs()
-      const raw: RawPrefs = {
-        ...defaults,
-        historyMaxDays: 0,
-        historyMaxLength: 101,
-      }
-
-      // when
-      const result = normalizePrefs(raw, defaults)
-
-      // then
-      expect(result.values.historyMaxDays).toBe(1)
-      expect(result.values.historyMaxLength).toBe(100)
-      expect(result.issues.map((issue) => issue.field)).toEqual(
-        expect.arrayContaining(['historyMaxDays', 'historyMaxLength']),
-      )
-    })
-
-    test('floors fractional history limits', () => {
-      // given
-      const defaults = createDefaultPrefs()
-
-      // when
-      const result = normalizePrefs(
-        { ...defaults, historyMaxDays: 7.9, historyMaxLength: 30.9 },
-        defaults,
-      )
-
-      // then
-      expect(result.values.historyMaxDays).toBe(7)
-      expect(result.values.historyMaxLength).toBe(30)
     })
   })
 })

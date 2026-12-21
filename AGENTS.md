@@ -1,6 +1,6 @@
 # better-bac
 
-This project rewrites the legacy webOS application in `mojo/` as a modern Progressive Web App. New application code belongs in `app/`. App-specific conventions are in `app/AGENTS.md`.
+This repository contains the modern Better BAC Progressive Web App in `app/` and the continuing webOS application in `mojo/`. New PWA code belongs in `app/`. App-specific conventions are in `app/AGENTS.md`; leave the webOS app and its documentation intact unless a task explicitly concerns them.
 
 ## Planning
 

@@ -1,6 +1,11 @@
 name: Deploy to GitHub Pages
 
 on:
+  push:
+    branches: [master]
+    paths:
+      - 'app/**'
+      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +37,18 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Unit tests
+        run: npm run test:unit
 
       - name: Build
         run: npm run build

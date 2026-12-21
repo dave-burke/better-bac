@@ -161,6 +161,7 @@ describe('FavoritesView', () => {
     const { user } = await setup({ data: makeFavoritesData({ favorites }) })
 
     // then
+    expect(screen.getByRole('heading', { name: 'Favorite drinks', level: 2 })).toBeInTheDocument()
     const list = screen.getByRole('list', { name: 'Saved drinks' })
     const items = within(list).getAllByRole('listitem')
     expect(items).toHaveLength(3)
@@ -176,6 +177,7 @@ describe('FavoritesView', () => {
     // then
     expect(screen.getByText('Alpha')).toBeInTheDocument()
     expect(screen.queryByText('beta')).not.toBeInTheDocument()
+    expect(screen.getByTestId('search-status')).toHaveTextContent('1 of 3 saved drinks')
 
     // when
     await user.clear(search)
@@ -188,6 +190,9 @@ describe('FavoritesView', () => {
 
     // then
     expect(screen.getByText('No drinks found')).toBeInTheDocument()
+    expect(screen.getByTestId('search-status')).toHaveTextContent(
+      'No saved drinks match your search.',
+    )
     expect(screen.getByRole('link', { name: 'Beer Advocate' })).toHaveAttribute(
       'href',
       'https://www.beeradvocate.com/',

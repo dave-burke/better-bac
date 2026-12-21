@@ -1,4 +1,4 @@
-import { watch } from 'vue'
+import { watch, watchEffect } from 'vue'
 import { useTheme } from 'vuetify'
 
 import { useDomainStore } from '../stores/domain'
@@ -21,6 +21,21 @@ export function useThemeSync() {
     },
     { immediate: true },
   )
+
+  watchEffect(() => {
+    const color = theme.current.value.colors.primary
+    if (typeof color !== 'string') {
+      return
+    }
+
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (!meta) {
+      meta = document.createElement('meta')
+      meta.name = 'theme-color'
+      document.head.appendChild(meta)
+    }
+    meta.content = color
+  })
 
   return theme
 }

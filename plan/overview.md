@@ -1,6 +1,6 @@
 # Overview
 
-Rewrite the legacy webOS Mojo app in `mojo/` as a Progressive Web App in `app/`. Tasks are listed in canonical order and track status with checkboxes. Each substantial item gets a `spec-[description].md` when work on it begins.
+The modern Better BAC Progressive Web App lives in `app/`; the original webOS app remains in `mojo/` for Lunacy, LuneOS, Luna DE, and webOS users. Tasks are listed in canonical order and track status with checkboxes.
 
 ## Foundation
 
@@ -39,11 +39,11 @@ Convert in this order so each stage is runnable and testable.
 
 ## Release readiness
 
-- [ ] Verify legacy parity — exercise recalculation, decay, history cleanup, and edge cases against the Mojo app; document intentional differences.
-- [ ] Remove the legacy-parity fixture — replace fixture-driven tests with standalone expected values, keep meaningful domain coverage, and delete `legacy-parity.json`.
-- [ ] PWA polish — icons, offline behavior, update flow, and installability.
-- [ ] Accessibility and responsive UI pass.
-- [ ] Deployment — GitHub Pages hosting, release process, and links/retirement plan for the legacy app.
+- [x] Verify legacy parity — recalculation, decay, history cleanup, formatting, validation, favorites, and edge cases checked against the Mojo app; intentional differences documented in `decisions.md`.
+- [x] Remove the legacy-parity fixture — domain tests use standalone expected values, and `legacy-parity.json` is deleted.
+- [x] PWA polish — production icons, manifest metadata, offline precache, prompt-based updates, and installability.
+- [x] Accessibility and responsive UI pass — semantic headings/landmarks, keyboard/focus handling, chart summary, live regions, contrast, touch targets, and responsive layouts.
+- [x] Deployment — GitHub Pages workflow, version `2.0.0`, release process, and live-PWA documentation. Live smoke checks run after the first `master` deploy.
 
 ## Future enhancements
 

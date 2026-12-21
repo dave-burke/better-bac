@@ -16,16 +16,18 @@ import { formatGraphTick, MS_PER_HOUR, type BacChartPoint } from '../domain/grap
 
 const PRIMARY_COLOR = 'rgb(var(--v-theme-primary))'
 const AREA_COLOR = 'rgba(var(--v-theme-primary), 0.12)'
-const LIMIT_COLOR = 'rgba(var(--v-theme-warning), 0.9)'
+const LIMIT_COLOR = 'rgb(var(--v-theme-error))'
 const PROJECTION_COLOR = 'rgba(var(--v-theme-primary), 0.75)'
 const LIMIT_DASH = [6, 4]
 const PROJECTION_DASH = [2, 5]
 const AXIS_TICK_COUNT = 5
 const Y_AXIS_TICK_COUNT = 4
-const MIN_CHART_HEIGHT = 240
+const MIN_CHART_HEIGHT = 220
 const MAX_CHART_HEIGHT = 380
 const CHART_HEIGHT_RATIO = 0.42
 const FALLBACK_VIEWPORT_HEIGHT = 640
+const SHORT_VIEWPORT_HEIGHT = 480
+const SHORT_CHART_HEIGHT = 200
 
 const props = withDefaults(
   defineProps<{
@@ -36,11 +38,13 @@ const props = withDefaults(
     domainEnd: number
     yMax: number
     timeZone?: string
+    describedBy?: string
   }>(),
   {
     projectionPoints: () => [],
     limit: 0,
     timeZone: () => systemTimeZone(),
+    describedBy: undefined,
   },
 )
 
@@ -50,10 +54,14 @@ const y = (point: BacChartPoint) => point.bac
 const display = useDisplay()
 const chartHeight = computed(() => {
   const viewportHeight = display.height.value || FALLBACK_VIEWPORT_HEIGHT
+  if (viewportHeight <= SHORT_VIEWPORT_HEIGHT) {
+    return SHORT_CHART_HEIGHT
+  }
   return Math.round(
     Math.min(MAX_CHART_HEIGHT, Math.max(MIN_CHART_HEIGHT, viewportHeight * CHART_HEIGHT_RATIO)),
   )
 })
+const xAxisTickCount = computed(() => (display.xs.value ? 3 : AXIS_TICK_COUNT))
 
 const spanMs = computed(() => Math.max(props.domainEnd - props.domainStart, 1))
 const currentBacLabel = computed(() => {
@@ -176,6 +184,7 @@ function tooltipTemplate(point: BacChartPoint | undefined): HTMLElement {
     :data-domain-end="domainEnd"
     :data-projection-count="projectionPoints.length"
     aria-label="Estimated BAC over time chart"
+    :aria-describedby="describedBy"
   >
     <VisArea :data="history" :x="x" :y="y" :curve-type="CurveType.Linear" :color="AREA_COLOR" />
     <VisLine
@@ -223,7 +232,7 @@ function tooltipTemplate(point: BacChartPoint | undefined): HTMLElement {
     <VisAxis
       type="x"
       :tick-format="formatXTick"
-      :num-ticks="AXIS_TICK_COUNT"
+      :num-ticks="xAxisTickCount"
       :grid-line="false"
       :tick-text-hide-overlapping="true"
     />
@@ -243,7 +252,7 @@ function tooltipTemplate(point: BacChartPoint | undefined): HTMLElement {
 <style scoped>
 .bac-chart {
   width: 100%;
-  min-height: 260px;
+  min-height: 200px;
 }
 
 .bac-chart :deep(.bac-chart-tooltip) {

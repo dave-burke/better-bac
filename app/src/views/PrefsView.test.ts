@@ -115,7 +115,7 @@ function storedFlags(adapter: StorageAdapter): Record<string, boolean> {
   return JSON.parse(read.value).flags
 }
 
-const CONTINUE_LABEL = "Ok, I've read this. Let's continue..."
+const CONTINUE_LABEL = 'Continue'
 
 async function acknowledgeWelcome(user: ReturnType<typeof userEvent.setup>) {
   expect(await screen.findByRole('heading', { name: /This is important!/ })).toBeInTheDocument()
@@ -175,10 +175,14 @@ describe('PrefsView', () => {
     // then
     expect(screen.getByRole('heading', { name: 'About you' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Advanced' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Female' })).toHaveClass(/v-btn--active/)
-    expect(screen.getByRole('button', { name: 'Watson' })).toHaveClass(/v-btn--active/)
-    expect(screen.getByRole('button', { name: 'Dark' })).toHaveClass(/v-btn--active/)
-    expect(screen.getByRole('button', { name: 'Imperial' })).toHaveClass(/v-btn--active/)
+    expect(screen.getByRole('group', { name: 'Gender' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Appearance' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Units' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Calc method' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Female' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Watson' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Imperial' })).toHaveAttribute('aria-pressed', 'true')
     expect(textbox('Height (in inches)')).toHaveValue('65')
     expect(textbox('Weight (in lbs)')).toHaveValue('140')
     expect(textbox('Age')).toHaveValue('40')
@@ -355,6 +359,7 @@ describe('PrefsView', () => {
     await user.click(screen.getByRole('button', { name: 'Done' }))
 
     // then
+    await waitFor(() => expect(textbox('Height (in inches)')).toHaveFocus())
     expect(router.currentRoute.value.name).toBe('prefs')
 
     // when
@@ -411,6 +416,12 @@ describe('PrefsView', () => {
     // then
     await waitFor(() => expect(probe).toHaveAttribute('data-theme', 'dark'))
     expect(storedPrefs(adapter).theme).toBe('dark')
+    await waitFor(() =>
+      expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+        'content',
+        '#2196F3',
+      ),
+    )
 
     // when
     await user.click(screen.getByRole('button', { name: 'System' }))
@@ -418,6 +429,12 @@ describe('PrefsView', () => {
     // then
     await waitFor(() => expect(probe).toHaveAttribute('data-system', 'true'))
     expect(storedPrefs(adapter).theme).toBe('system')
+    await waitFor(() =>
+      expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
+        'content',
+        '#6750a4',
+      ),
+    )
 
     // when
     cleanup()

@@ -56,7 +56,7 @@ function submit() {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card>
-      <v-card-title id="import-custom-url-title">Import from custom URL</v-card-title>
+      <v-card-title id="import-custom-url-title" tag="h2">Import from custom URL</v-card-title>
       <v-card-text>
         <v-text-field
           v-model="url"

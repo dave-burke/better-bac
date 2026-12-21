@@ -27,7 +27,7 @@ function confirm() {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card>
-      <v-card-title id="clear-favorites-title">Clear saved drinks</v-card-title>
+      <v-card-title id="clear-favorites-title" tag="h2">Clear saved drinks</v-card-title>
       <v-card-text id="clear-favorites-description">
         Are you sure you want to clear all your saved drinks?
       </v-card-text>

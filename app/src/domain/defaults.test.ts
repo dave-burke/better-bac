@@ -7,47 +7,102 @@ import {
   createDefaultState,
   createDefaults,
 } from './defaults'
-import legacy from './fixtures/legacy-parity.json'
 
 function fixedClock(epochMilliseconds: number): Clock {
   return () => Temporal.Instant.fromEpochMilliseconds(epochMilliseconds)
 }
 
 describe('defaults', () => {
-  test('creates the legacy initial state with a fresh timestamp', () => {
+  test('creates an empty initial state at the injected clock time', () => {
     // given
-    const now = legacy.defaults.now
+    const now = 1705320000000
     const clock = fixedClock(now)
 
     // when
     const state = createDefaultState(clock)
 
     // then
-    expect(state).toEqual(legacy.defaults.state)
+    expect(state).toEqual({
+      bac: 0,
+      lastUpdate: now,
+      drinks: [],
+    })
   })
 
-  test('creates legacy prefs plus the system theme and opt-in alarms', () => {
-    // given
-    const legacyPrefs = legacy.defaults.prefs
-
+  test('creates default profile, display, and history preferences', () => {
     // when
     const prefs = createDefaultPrefs()
 
     // then
-    expect(prefs).toEqual({ ...legacyPrefs, theme: 'system', alarms: false })
+    expect(prefs).toEqual({
+      gender: 'm',
+      height: 68,
+      weight: 180,
+      age: 25,
+      limit: 0.08,
+      units: 'imperial',
+      calc: 'widmark',
+      theme: 'system',
+      historyMaxDays: 7,
+      historyMaxLength: 30,
+      alarms: false,
+      customDrinkUrl: '',
+      importNew: true,
+      importUpdated: true,
+    })
   })
 
-  test('creates the five generic favorite drinks', () => {
-    // given
-    const legacyFavorites = legacy.defaults.favDrinks
-
+  test('creates five generic favorite drinks', () => {
     // when
     const favorites = createDefaultFavorites()
 
     // then
-    expect(favorites).toEqual(legacyFavorites)
-    expect(favorites).toHaveLength(5)
-    expect(favorites[0]).not.toHaveProperty('updated')
+    expect(favorites).toEqual([
+      {
+        name: 'Beer (generic)',
+        abv: 5,
+        vol: 16,
+        units: 'oz',
+        count: 0,
+        lastTime: 0,
+      },
+      {
+        name: 'Wine (generic)',
+        abv: 12,
+        vol: 4,
+        units: 'oz',
+        count: 0,
+        updated: 0,
+        lastTime: 0,
+      },
+      {
+        name: 'Shot (generic)',
+        abv: 40,
+        vol: 1.5,
+        units: 'oz',
+        count: 0,
+        updated: 0,
+        lastTime: 0,
+      },
+      {
+        name: 'Rum & Cola',
+        abv: 16,
+        vol: 5,
+        units: 'oz',
+        count: 0,
+        updated: 0,
+        lastTime: 0,
+      },
+      {
+        name: 'Cocktail (generic)',
+        abv: 28,
+        vol: 3,
+        units: 'oz',
+        count: 0,
+        updated: 0,
+        lastTime: 0,
+      },
+    ])
   })
 
   test('returns fresh objects so mutations do not leak between callers', () => {

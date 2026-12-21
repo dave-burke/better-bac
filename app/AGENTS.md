@@ -2,13 +2,13 @@
 
 `app/` is a new Vue 3 PWA.
 
-## Legacy references
+## Historical references
 
-- Do not refer to the old webOS/Mojo app, `mojo/`, or "legacy behavior" in app source, comments, tests, or docs. Once `mojo/` is removed, those references will have no meaning.
-- Describe behavior directly. For example: "Normalize profile values and return structured issues," not "Port of Validator.validatePrefs."
-- The temporary `src/domain/fixtures/legacy-parity.json` and the tests that consume it may mention legacy behavior until the fixture is removed (tracked in `plan/overview.md`). Do not add new legacy fixtures or references.
+- Keep app source, comments, tests, and docs focused on current behavior. Do not refer to the predecessor platform, its source tree, or historical implementation details.
+- Describe behavior directly. For example: "Normalize profile values and return structured issues," not a reference to the old validator implementation.
+- Do not add fixtures that encode predecessor behavior. Domain tests should use explicit, self-contained expectations.
 - The `mojo` theme name is an intentional UI easter egg and may remain.
-- General web-platform terms such as "legacy browser" are fine; they do not refer to the old app.
+- General web-platform terms such as "legacy browser" are fine; they do not refer to the predecessor app.
 
 ## Runtime and time
 

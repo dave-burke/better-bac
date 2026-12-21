@@ -59,7 +59,7 @@ function submit() {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card>
-      <v-card-title id="import-drinks-title">Updates found!</v-card-title>
+      <v-card-title id="import-drinks-title" tag="h2">Updates found!</v-card-title>
       <v-card-text>
         <v-checkbox
           v-model="includeNew"

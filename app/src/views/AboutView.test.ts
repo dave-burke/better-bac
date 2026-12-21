@@ -40,7 +40,7 @@ describe('AboutView', () => {
 
     // then
     expect(screen.getByRole('heading', { name: 'About Better BAC' })).toBeInTheDocument()
-    expect(screen.getByText(/Version .+ by David Burke/)).toBeInTheDocument()
+    expect(screen.getByText('Version 2.0.0 by David Burke')).toBeInTheDocument()
     expect(
       screen.getByText(/never be considered proof that you are able to safely operate/i),
     ).toBeInTheDocument()
