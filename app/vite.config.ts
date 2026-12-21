@@ -7,6 +7,8 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 import vuetify from 'vite-plugin-vuetify'
 import { VitePWA } from 'vite-plugin-pwa'
 
+import { lightThemeColors } from './src/theme/colors.ts'
+
 const packageJson = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as { version: string }
@@ -46,8 +48,8 @@ export default defineConfig(({ mode }) => {
                 name: 'Better BAC',
                 short_name: 'Better BAC',
                 description: 'Blood alcohol concentration (BAC) calculator',
-                theme_color: '#1F75BF',
-                background_color: '#E4E4E2',
+                theme_color: lightThemeColors.primary,
+                background_color: lightThemeColors.background,
                 display: 'standalone',
                 orientation: 'any',
                 start_url: base,
