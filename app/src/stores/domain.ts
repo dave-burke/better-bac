@@ -12,6 +12,7 @@ import {
   recalculateForPrefs,
   refresh,
   removeDrink,
+  updateDrink,
   updateStatus,
 } from '../domain/engine'
 import { pruneFavorites, sortFavorites, upsertFavorite } from '../domain/favorites'
@@ -103,6 +104,13 @@ export const useDomainStore = defineStore('domain', {
         const drink = createDrink(state.prefs, { ...draft, time: draft.time ?? now }, clock)
         addDrinkToState(state.state, drink, clock)
         state.favDrinks = upsertFavorite(state.favDrinks, draft, now)
+      })
+    },
+
+    /** Correct a logged drink without touching favorites. */
+    updateDrinkAt(index: number, draft: DrinkDraft, clock: Clock = systemClock) {
+      this.$patch((state) => {
+        updateDrink(state.state, state.prefs, index, draft, clock)
       })
     },
 

@@ -34,6 +34,10 @@ function addAgain(drink: Drink) {
   void router.push('/drinks/new')
 }
 
+function editDrink(index: number) {
+  void router.push({ name: 'drink-edit', params: { index } })
+}
+
 function deleteDrink(index: number) {
   const drink = domain.state.drinks[index]
   if (!drink) {
@@ -59,7 +63,12 @@ function undoDelete() {
 <template>
   <v-container class="py-4 pb-8" max-width="720">
     <CurrentStatusCard class="mb-4" />
-    <DrinkHistoryList :drinks="domain.state.drinks" @delete="deleteDrink" @add-again="addAgain" />
+    <DrinkHistoryList
+      :drinks="domain.state.drinks"
+      @delete="deleteDrink"
+      @add-again="addAgain"
+      @edit="editDrink"
+    />
   </v-container>
 
   <v-snackbar

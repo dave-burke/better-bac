@@ -39,7 +39,8 @@
     <p>
       To log another round of a drink already in your history on the main screen, open that drink's
       ⋮ menu and tap <strong>Add again</strong>. This opens the drink form pre-filled with that
-      drink's details and <em>creates a new drink entry—it does not edit the earlier drink</em>.
+      drink's details and <em>creates a new drink entry—it does not edit the earlier drink</em>. To
+      correct the earlier drink instead, choose <strong>Edit</strong> from the same menu.
     </p>
 
     <h3>Managing your saved drinks</h3>

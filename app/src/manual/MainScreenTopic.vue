@@ -40,10 +40,13 @@
 
     <p>
       Open any drink's ⋮ menu to choose <strong>Add again</strong> (which opens the drink form
-      pre-filled with that drink's details) or <strong>Delete</strong>. Deleting a drink
-      recalculates your B.A.C. as if you had never entered it, and briefly offers an
-      <strong>Undo</strong> button in case you deleted it by mistake. You can also erase your entire
-      history with <strong>Clear all drinks</strong> in the top-right app menu.
+      pre-filled with that drink's details), <strong>Edit</strong>, or <strong>Delete</strong>. Use
+      <strong>Edit</strong> to correct a drink's name, A.B.V., volume, date, or time; tap
+      <strong>Save</strong> and your B.A.C. is recalculated as if you had entered it that way. Your
+      saved drinks list is not changed. Deleting a drink recalculates your B.A.C. as if you had
+      never entered it, and briefly offers an <strong>Undo</strong> button in case you deleted it by
+      mistake. You can also erase your entire history with <strong>Clear all drinks</strong> in the
+      top-right app menu.
     </p>
   </div>
 </template>

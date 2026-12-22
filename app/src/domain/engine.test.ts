@@ -14,9 +14,10 @@ import {
   refresh,
   removeDrink,
   soberUp,
+  updateDrink,
   updateStatus,
 } from './engine'
-import type { BacState, Drink, Prefs } from './types'
+import type { BacState, Drink, DrinkDraft, Prefs } from './types'
 
 function fixedClock(epochMilliseconds: number): Clock {
   return () => Temporal.Instant.fromEpochMilliseconds(epochMilliseconds)
@@ -681,6 +682,72 @@ describe('engine', () => {
 
       // then
       expect(state).toEqual({ bac: 0, lastUpdate: now, drinks: [] })
+    })
+  })
+
+  describe('updateDrink', () => {
+    const beer = { name: 'Beer', abv: 5, vol: 16, units: 'oz' as const }
+    const clock = fixedClock(NOW)
+
+    function logged(drafts: DrinkDraft[]): BacState {
+      const state = createDefaultState(clock)
+      for (const draft of drafts) {
+        createAndAddDrink(state, testPrefs(), draft, clock)
+      }
+      return state
+    }
+
+    test('matches a history originally logged with the corrected serving', () => {
+      // given
+      const older = { ...beer, name: 'Older', time: NOW - 2 * HOUR }
+      const newer = { ...beer, name: 'Newer', time: NOW - HOUR }
+      const state = logged([older, newer])
+      const corrected = { ...older, abv: 8, vol: 20 }
+
+      // when
+      updateDrink(state, testPrefs(), 1, corrected, clock)
+
+      // then
+      expect(state).toEqual(logged([corrected, newer]))
+    })
+
+    test('re-sorts the list when the time changes', () => {
+      // given
+      const first = { ...beer, name: 'First', time: NOW - 2 * HOUR }
+      const second = { ...beer, name: 'Second', time: NOW - HOUR }
+      const state = logged([first, second])
+      const moved = { ...first, time: NOW - 30 * MINUTE }
+
+      // when
+      updateDrink(state, testPrefs(), 1, moved, clock)
+
+      // then
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['First', 'Second'])
+      expect(state).toEqual(logged([second, moved]))
+    })
+
+    test('keeps the position among equal timestamps when the time is unchanged', () => {
+      // given
+      const time = NOW - HOUR
+      const state = logged(['A', 'B', 'C'].map((name) => ({ ...beer, name, time })))
+
+      // when
+      updateDrink(state, testPrefs(), 0, { ...beer, name: 'Edited', time }, clock)
+
+      // then
+      expect(state.drinks.map((drink) => drink.name)).toEqual(['Edited', 'B', 'C'])
+    })
+
+    test.each([-1, 1, 0.5, Number.NaN])('ignores invalid index %s', (index) => {
+      // given
+      const state = logged([{ ...beer, time: NOW - HOUR }])
+      const before = clone(state)
+
+      // when
+      updateDrink(state, testPrefs(), index, { ...beer, name: 'Edited' }, clock)
+
+      // then
+      expect(state).toEqual(before)
     })
   })
 })

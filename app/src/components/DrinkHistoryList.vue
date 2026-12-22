@@ -12,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   delete: [index: number]
   addAgain: [drink: Drink]
+  edit: [index: number]
 }>()
 
 const GROUP_ORDER: HistoryStatus[] = ['In your system', 'Out of your system']
@@ -19,7 +20,7 @@ const GROUP_ORDER: HistoryStatus[] = ['In your system', 'Out of your system']
 const id = useId()
 const hasDrinks = computed(() => props.drinks.length > 0)
 
-/** Non-empty history groups. Entries keep their index in `drinks` for deletion. */
+/** Non-empty history groups. Entries keep their index in `drinks` for editing and deletion. */
 const groups = computed(() => {
   const entries = props.drinks.map((drink, index) => ({ drink, index }))
   return GROUP_ORDER.map((status, groupIndex) => ({
@@ -93,7 +94,7 @@ function timeLeftInSystem(drink: Drink): string {
 
                 <v-list role="menu" aria-label="Drink actions">
                   <v-list-item role="menuitem" title="Add again" @click="emit('addAgain', drink)" />
-                  <v-list-item role="menuitem" title="Edit" disabled aria-disabled="true" />
+                  <v-list-item role="menuitem" title="Edit" @click="emit('edit', index)" />
                   <v-divider role="separator" />
                   <v-list-item role="menuitem" title="Delete" @click="emit('delete', index)" />
                 </v-list>

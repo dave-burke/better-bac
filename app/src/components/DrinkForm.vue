@@ -4,7 +4,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { calcBacIncrease, calcTimeTo, roundBac } from '../domain/bac'
 import { systemClock, systemTimeZone, type Clock } from '../domain/clock'
 import { mlToOz, ozToMl } from '../domain/conversions'
-import { resolvePastTime } from '../domain/drinkTime'
+import { resolvePastDateTime, resolvePastTime } from '../domain/drinkTime'
 import type { DrinkDraft, DrinkUnits, Prefs } from '../domain/types'
 import { toNumber, validateDrink } from '../domain/validation'
 
@@ -13,6 +13,8 @@ export interface DrinkFormValues {
   abv: number
   vol: number
   units: DrinkUnits
+  /** Present when editing a logged drink; adds the date field. */
+  time?: number
 }
 
 type ValidatableForm = {
@@ -21,6 +23,7 @@ type ValidatableForm = {
 
 type FieldRef = {
   $el: HTMLElement
+  validate: () => Promise<unknown>
 }
 
 const props = withDefaults(
@@ -47,6 +50,7 @@ const formRef = ref<ValidatableForm | null>(null)
 const nameField = ref<FieldRef | null>(null)
 const abvField = ref<FieldRef | null>(null)
 const volumeField = ref<FieldRef | null>(null)
+const dateField = ref<FieldRef | null>(null)
 const timeField = ref<FieldRef | null>(null)
 
 const name = ref(props.initial?.name ?? '')
@@ -55,14 +59,34 @@ const vol = ref(props.initial ? String(props.initial.vol) : '')
 const units = ref<DrinkUnits>(
   props.initial?.units ?? (props.prefs.units === 'metric' ? 'ml' : 'oz'),
 )
-const timeText = ref(currentTimeText())
+const originalTime = props.initial?.time
+const isEditing = originalTime !== undefined
+const startsAt = (
+  originalTime === undefined ? props.clock() : Temporal.Instant.fromEpochMilliseconds(originalTime)
+).toZonedDateTimeISO(props.timeZone)
+const dateText = ref(startsAt.toPlainDate().toString())
+const timeText = ref(startsAt.toPlainTime().toString({ smallestUnit: 'minute' }))
+/** Set once the user changes the date or time. */
 const timeEdited = ref(false)
 
-function currentTimeText(): string {
-  const now = props.clock().toZonedDateTimeISO(props.timeZone)
-  const hours = String(now.hour).padStart(2, '0')
-  const minutes = String(now.minute).padStart(2, '0')
-  return `${hours}:${minutes}`
+function today(): Temporal.PlainDate {
+  return props.clock().toZonedDateTimeISO(props.timeZone).toPlainDate()
+}
+
+function parseDate(): Temporal.PlainDate | null {
+  try {
+    return Temporal.PlainDate.from(dateText.value)
+  } catch {
+    return null
+  }
+}
+
+function parseTime(): Temporal.PlainTime | null {
+  try {
+    return Temporal.PlainTime.from(timeText.value)
+  } catch {
+    return null
+  }
 }
 
 function focusField(field: FieldRef | null, select = false) {
@@ -76,14 +100,15 @@ function focusField(field: FieldRef | null, select = false) {
   }
 }
 
-function focusFirstInvalidField(result: ReturnType<typeof validateDrink>) {
+function focusFirstInvalidField(invalidNames: string[]) {
   const fields = [
     { name: 'name', ref: nameField },
     { name: 'abv', ref: abvField },
     { name: 'vol', ref: volumeField },
+    { name: 'date', ref: dateField },
     { name: 'time', ref: timeField },
   ] as const
-  const invalid = fields.find(({ name }) => result.issues.some((issue) => issue.field === name))
+  const invalid = fields.find(({ name }) => invalidNames.includes(name))
   focusField(invalid?.ref.value ?? nameField.value)
 }
 
@@ -127,37 +152,46 @@ function fieldRule(field: string) {
   }
 }
 
+function dateRule() {
+  const date = parseDate()
+  if (!date) {
+    return 'Drink date was invalid'
+  }
+  if (timeEdited.value && Temporal.PlainDate.compare(date, today()) > 0) {
+    return 'Drink date is in the future'
+  }
+  return true
+}
+
 function timeRule() {
-  if (timeText.value.trim() === '') {
+  const time = parseTime()
+  if (!time) {
     return 'Drink time was invalid'
   }
-  try {
-    Temporal.PlainTime.from(timeText.value)
-    return true
-  } catch {
-    return 'Drink time was invalid'
+  // A future date is reported on the date field instead.
+  const date = isEditing && timeEdited.value && dateRule() === true ? parseDate() : null
+  if (date && resolvePastDateTime(date, time, props.clock, props.timeZone) === null) {
+    return 'Drink time is in the future'
   }
+  return true
 }
 
 const nameRules = [fieldRule('name')]
 const abvRules = [fieldRule('abv')]
 const volumeRules = [fieldRule('vol')]
+const dateRules = [dateRule]
 const timeRules = [timeRule]
 
-const resolvedTime = computed(() => {
-  if (!timeEdited.value) {
-    return null
-  }
-  try {
-    return resolvePastTime(Temporal.PlainTime.from(timeText.value), props.clock, props.timeZone)
-  } catch {
-    return null
-  }
-})
+// Fields only revalidate on their own input, but the time error depends on the date.
+watch(dateText, () => timeField.value?.validate())
 
-const showYesterdayHint = computed(
-  () => timeEdited.value && resolvedTime.value?.isYesterday === true,
-)
+const showYesterdayHint = computed(() => {
+  if (isEditing || !timeEdited.value) {
+    return false
+  }
+  const time = parseTime()
+  return time !== null && resolvePastTime(time, props.clock, props.timeZone).isYesterday
+})
 
 const previewText = computed(() => {
   if (abv.value.trim() === '' || vol.value.trim() === '') {
@@ -182,29 +216,33 @@ const previewText = computed(() => {
 
 function submittedTime(): number | null {
   if (!timeEdited.value) {
-    return props.clock().epochMilliseconds
+    return originalTime ?? props.clock().epochMilliseconds
   }
-  try {
-    return resolvePastTime(Temporal.PlainTime.from(timeText.value), props.clock, props.timeZone)
-      .time
-  } catch {
+  const time = parseTime()
+  if (!time) {
     return null
   }
+  if (!isEditing) {
+    return resolvePastTime(time, props.clock, props.timeZone).time
+  }
+  const date = parseDate()
+  return date ? resolvePastDateTime(date, time, props.clock, props.timeZone) : null
 }
 
 async function onSubmit() {
   const validation = await formRef.value?.validate()
   const time = submittedTime()
-  if (time === null) {
+  const result = validateDrink({ ...candidate(), time: time ?? undefined })
+  if (time === null || !validation?.valid || !result.valid || !result.drink) {
+    const invalidNames = result.issues.map((issue) => issue.field)
+    if (isEditing && dateRule() !== true) {
+      invalidNames.push('date')
+    }
+    if (timeRule() !== true) {
+      invalidNames.push('time')
+    }
     await nextTick()
-    focusField(timeField.value)
-    return
-  }
-
-  const result = validateDrink({ ...candidate(), time })
-  if (!validation?.valid || !result.valid || !result.drink) {
-    await nextTick()
-    focusFirstInvalidField(result)
+    focusFirstInvalidField(invalidNames)
     return
   }
 
@@ -253,6 +291,17 @@ async function onSubmit() {
         <v-btn value="ml" type="button" :aria-pressed="units === 'ml'">ml</v-btn>
       </v-btn-toggle>
     </div>
+
+    <v-text-field
+      v-if="isEditing"
+      ref="dateField"
+      v-model="dateText"
+      label="Date"
+      type="date"
+      :max="today().toString()"
+      :rules="dateRules"
+      @update:model-value="timeEdited = true"
+    />
 
     <v-text-field
       ref="timeField"

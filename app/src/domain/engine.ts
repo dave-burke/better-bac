@@ -58,6 +58,33 @@ export function createAndAddDrink(
   return drink
 }
 
+/**
+ * Replace a drink's details and recompute its BAC contribution, then
+ * recalculate and run the zero-BAC cleanup. The drink keeps its list position
+ * unless its time changes.
+ */
+export function updateDrink(
+  state: BacState,
+  prefs: Prefs,
+  index: number,
+  draft: DrinkDraft,
+  clock: Clock,
+): void {
+  const previous = state.drinks[index]
+  if (!previous) {
+    return
+  }
+  const drink = createDrink(prefs, { ...draft, time: draft.time ?? previous.time }, clock)
+  if (drink.time === previous.time) {
+    state.drinks[index] = drink
+  } else {
+    state.drinks.splice(index, 1)
+    insertDrink(state.drinks, drink)
+  }
+  recalculate(state, clock)
+  updateStatus(state)
+}
+
 /** Remove a drink, recalculate, then run the zero-BAC cleanup. */
 export function removeDrink(state: BacState, index: number, clock: Clock): void {
   if (!Number.isInteger(index) || index < 0 || index >= state.drinks.length) {
