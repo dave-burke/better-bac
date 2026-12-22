@@ -63,6 +63,10 @@ function timeInput() {
   return screen.getByLabelText('Time')
 }
 
+function dateInput() {
+  return screen.getByLabelText('Date')
+}
+
 describe('DrinkForm', () => {
   test('starts blank with imperial units, current time, and Name focused', async () => {
     // given / when
@@ -335,5 +339,83 @@ describe('DrinkForm', () => {
 
     // then
     expect(onCancel).toHaveBeenCalledOnce()
+  })
+
+  describe('editing a logged drink', () => {
+    // Three days old, with seconds that a minute-precision input cannot hold.
+    const time = Temporal.ZonedDateTime.from(
+      '2026-01-12T21:15:42.123-05:00[America/New_York]',
+    ).epochMilliseconds
+    const initial: DrinkFormValues = { name: 'Wine', abv: 12, vol: 150, units: 'ml', time }
+
+    function epoch(local: string): number {
+      return Temporal.PlainDateTime.from(local).toZonedDateTime(TIME_ZONE).epochMilliseconds
+    }
+
+    function save(user: ReturnType<typeof userEvent.setup>) {
+      return user.click(screen.getByRole('button', { name: 'Add Drink' }))
+    }
+
+    test('pre-fills the date and time and keeps the exact timestamp', async () => {
+      // given
+      const { user, onSubmit } = setup({ initial })
+      expect(dateInput()).toHaveValue('2026-01-12')
+      expect(timeInput()).toHaveValue('21:15')
+
+      // when
+      await save(user)
+
+      // then
+      expect(onSubmit).toHaveBeenCalledWith(initial)
+    })
+
+    test('keeps the date when only the time changes, with no Yesterday hint', async () => {
+      // given
+      const { user, onSubmit } = setup({ initial })
+
+      // when
+      await fireEvent.update(timeInput(), '23:30')
+      await save(user)
+
+      // then
+      expect(screen.queryByText('Yesterday')).not.toBeInTheDocument()
+      expect(onSubmit).toHaveBeenCalledWith({ ...initial, time: epoch('2026-01-12T23:30') })
+    })
+
+    test.each([
+      ['2026-01-16', '09:00', 'Drink date is in the future', dateInput],
+      ['2026-01-15', '13:00', 'Drink time is in the future', timeInput],
+      ['', '09:00', 'Drink date was invalid', dateInput],
+      ['2026-01-12', '', 'Drink time was invalid', timeInput],
+    ])('rejects date "%s" and time "%s"', async (date, clockTime, message, field) => {
+      // given
+      const { user, onSubmit } = setup({ initial })
+
+      // when
+      await fireEvent.update(dateInput(), date)
+      await fireEvent.update(timeInput(), clockTime)
+      await save(user)
+
+      // then
+      expect(await screen.findByText(message)).toBeInTheDocument()
+      await waitFor(() => expect(field()).toHaveFocus())
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    test('clears the future time error once the date is moved back', async () => {
+      // given
+      setup({ initial })
+      await fireEvent.update(dateInput(), '2026-01-15')
+      await fireEvent.update(timeInput(), '13:00')
+      expect(await screen.findByText('Drink time is in the future')).toBeInTheDocument()
+
+      // when
+      await fireEvent.update(dateInput(), '2026-01-14')
+
+      // then
+      await waitFor(() =>
+        expect(screen.queryByText('Drink time is in the future')).not.toBeInTheDocument(),
+      )
+    })
   })
 })
