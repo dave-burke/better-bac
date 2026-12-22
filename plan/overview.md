@@ -49,6 +49,7 @@ Convert in this order so each stage is runnable and testable.
 
 - [x] Update official drink feed — add `units` (`oz`/`ml`) to `better-bac-drinks.json` on S3 (fixing the three metric-volume entries: Banfi Rosa Regale, Chimay Trappist Red Ale, and Duvel Belgian Golden Ale).
 - [x] Find and fix dead URLs — audit and update external links across the user manual and about screen.
+- [ ] Improve drink division — make the line between drinks in and out of your system more visually apparent, and remove the "Being processed" category.
 - [ ] Implement in-place drink editing
 - [ ] Improve performance when drink list is large (after import from web). Consider browser indexedDB for fav drinks. Consider "all drinks" vs explicitly marked "favorites"
 - [ ] Improved calculations (new models, if they exist, calculate and graph absorption curve)
