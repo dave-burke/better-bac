@@ -26,9 +26,16 @@
     </p>
 
     <p>
-      As time passes and your B.A.C. decreases, the app reduces the B.A.C. of the oldest drink in
-      your system until it reaches zero. Once a drink reaches zero, it is considered out of your
-      system.
+      Drinks that still count toward your B.A.C. are listed under
+      <strong>In your system</strong>. The rest are listed under
+      <strong>Out of your system</strong>.
+    </p>
+
+    <p>
+      As time passes and your B.A.C. decreases, the app subtracts from the oldest drink in your
+      system first. Once that drink reaches zero, it moves to
+      <strong>Out of your system</strong>. This is a simplification to keep track of your drinks:
+      your body does not actually process them one at a time or in order.
     </p>
 
     <p>
