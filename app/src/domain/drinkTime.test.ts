@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import type { Clock } from './clock'
-import { resolvePastTime } from './drinkTime'
+import { resolvePastDateTime, resolvePastTime } from './drinkTime'
 
 const TIME_ZONE = 'America/New_York'
 
@@ -85,5 +85,45 @@ describe('resolvePastTime', () => {
     expect(epoch('2026-11-01T13:00:00-05:00[America/New_York]') - result.time).toBe(
       25 * 60 * 60 * 1000,
     )
+  })
+})
+
+describe('resolvePastDateTime', () => {
+  const clock = clockAt('2026-01-15T12:00:00-05:00[America/New_York]')
+
+  function resolve(date: string, time: string): number | null {
+    return resolvePastDateTime(
+      Temporal.PlainDate.from(date),
+      Temporal.PlainTime.from(time),
+      clock,
+      TIME_ZONE,
+    )
+  }
+
+  test('keeps the given date, however long ago', () => {
+    // given / when
+    const result = resolve('2026-01-02', '23:15')
+
+    // then
+    expect(result).toBe(epoch('2026-01-02T23:15:00-05:00[America/New_York]'))
+  })
+
+  test('accepts the current minute', () => {
+    // given / when
+    const result = resolve('2026-01-15', '12:00')
+
+    // then
+    expect(result).toBe(epoch('2026-01-15T12:00:00-05:00[America/New_York]'))
+  })
+
+  test.each([
+    ['2026-01-15', '12:01'],
+    ['2026-01-16', '00:00'],
+  ])('rejects the future instant %s %s', (date, time) => {
+    // given / when
+    const result = resolve(date, time)
+
+    // then
+    expect(result).toBeNull()
   })
 })

@@ -27,3 +27,17 @@ export function resolvePastTime(
 
   return { time: today.epochMilliseconds, isYesterday: false }
 }
+
+/**
+ * Resolve a local date and wall-clock time to epoch milliseconds, or null when
+ * that instant is in the future.
+ */
+export function resolvePastDateTime(
+  date: Temporal.PlainDate,
+  time: Temporal.PlainTime,
+  clock: Clock,
+  timeZone: string,
+): number | null {
+  const resolved = date.toZonedDateTime({ timeZone, plainTime: time }).epochMilliseconds
+  return resolved > clock().epochMilliseconds ? null : resolved
+}
