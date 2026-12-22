@@ -366,7 +366,7 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Better BAC' })).toBeInTheDocument()
   })
 
-  test('syncs the theme-color metadata with system color-scheme changes', async () => {
+  test('syncs the theme-color metadata and system-bar color with system color-scheme changes', async () => {
     // given
     let prefersDark = true
     const listeners = new Set<() => void>()
@@ -397,7 +397,10 @@ describe('App', () => {
 
     // then
     const themeColor = document.querySelector('meta[name="theme-color"]')
-    await waitFor(() => expect(themeColor).toHaveAttribute('content', '#7AA7D9'))
+    await waitFor(() => {
+      expect(themeColor).toHaveAttribute('content', '#7AA7D9')
+      expect(document.documentElement.style.getPropertyValue('--app-theme-color')).toBe('#7AA7D9')
+    })
 
     // when
     prefersDark = false
@@ -406,7 +409,10 @@ describe('App', () => {
     }
 
     // then
-    await waitFor(() => expect(themeColor).toHaveAttribute('content', '#1F75BF'))
+    await waitFor(() => {
+      expect(themeColor).toHaveAttribute('content', '#1F75BF')
+      expect(document.documentElement.style.getPropertyValue('--app-theme-color')).toBe('#1F75BF')
+    })
   })
 
   test('shows an available app update and supports dismiss and reload', async () => {

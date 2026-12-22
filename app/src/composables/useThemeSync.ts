@@ -3,6 +3,10 @@ import { useTheme } from 'vuetify'
 
 import { useDomainStore } from '../stores/domain'
 
+// Shared with the standalone navigation-bar backdrop so the bottom system
+// area matches the status-bar color in edge-to-edge installs.
+const THEME_COLOR_PROPERTY = '--app-theme-color'
+
 /**
  * Keep Vuetify's active theme aligned with the persisted appearance
  * preference. Unknown theme names are ignored so a stored theme that is not
@@ -27,6 +31,8 @@ export function useThemeSync() {
     if (typeof color !== 'string') {
       return
     }
+
+    document.documentElement.style.setProperty(THEME_COLOR_PROPERTY, color)
 
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
     if (!meta) {

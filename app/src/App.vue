@@ -207,6 +207,8 @@ function handleAlarmSnackbar(visible: boolean) {
       </template>
     </v-snackbar>
   </v-app>
+
+  <div class="system-bar-backdrop" aria-hidden="true" />
 </template>
 
 <style>
@@ -237,10 +239,32 @@ function handleAlarmSnackbar(visible: boolean) {
   min-height: 44px;
 }
 
+.system-bar-backdrop {
+  display: none;
+}
+
 @media (display-mode: standalone) {
   .v-bottom-navigation {
     height: calc(56px + env(safe-area-inset-bottom, 0px)) !important;
     padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /*
+   * Edge-to-edge installs draw the app behind a transparent system
+   * navigation bar. Paint that safe area with the same color as the status
+   * bar so the bottom bar follows the active theme. When the system bar is
+   * opaque the inset is zero and this has no effect.
+   */
+  .system-bar-backdrop {
+    position: fixed;
+    z-index: 1010;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    height: env(safe-area-inset-bottom, 0px);
+    background: var(--app-theme-color, rgb(var(--v-theme-primary)));
+    pointer-events: none;
   }
 }
 
