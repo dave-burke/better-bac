@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
 import BacChart from '../components/BacChart.vue'
 import { useBacRefresh } from '../composables/useBacRefresh'
@@ -8,10 +8,10 @@ import { systemClock, systemTimeZone } from '../domain/clock'
 import { formatBac } from '../domain/formatting'
 import { bacYMax, buildBacSeries, type GraphRange } from '../domain/graph'
 import { statusTimes } from '../domain/history'
+import { navigateBack } from '../router'
 import { useDomainStore } from '../stores/domain'
 
 const domain = useDomainStore()
-const route = useRoute()
 const router = useRouter()
 
 const range = ref<GraphRange>('12h')
@@ -82,9 +82,7 @@ function setRange(value: unknown) {
 }
 
 function goBack() {
-  const back = router.options.history.state.back
-  const target = typeof back === 'string' && back.length > 0 ? back : '/'
-  void router.push(target === route.fullPath ? '/' : target)
+  navigateBack(router)
 }
 </script>
 

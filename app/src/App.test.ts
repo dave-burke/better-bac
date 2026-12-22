@@ -273,6 +273,30 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
   })
 
+  test.each([
+    { origin: 'Graph', heading: 'BAC over time' },
+    { origin: 'About', heading: 'About Better BAC' },
+  ])('backs out from preferences through $origin to home', async ({ origin, heading }) => {
+    // given
+    const { user, router } = await setup({ initialRoute: '/' })
+    await router.push({ name: origin.toLowerCase() })
+    await user.click(screen.getByRole('button', { name: 'More options' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Preferences' }))
+    expect(await screen.findByRole('heading', { name: 'About you' })).toBeInTheDocument()
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    // then
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    // then
+    await waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
+  })
+
   test('canceling clear-all leaves drinks untouched', async () => {
     // given
     const now = Temporal.Now.instant().epochMilliseconds

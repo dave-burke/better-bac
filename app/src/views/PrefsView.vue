@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
 import { formatTime } from '../domain/formatting'
 import type { CalcMethod, Gender, Theme, UnitSystem } from '../domain/types'
@@ -12,6 +12,7 @@ import {
   requestNotificationPermission,
   type NotificationPermissionState,
 } from '../services/notifications'
+import { navigateBack } from '../router'
 import { useDomainStore } from '../stores/domain'
 import { usePersistenceStore } from '../stores/persistence'
 
@@ -28,7 +29,6 @@ type FieldRef = {
   $el: HTMLElement
 }
 
-const route = useRoute()
 const router = useRouter()
 const domain = useDomainStore()
 const persistence = usePersistenceStore()
@@ -250,9 +250,7 @@ function navigateAway() {
     return
   }
 
-  const back = router.options.history.state.back
-  const target = typeof back === 'string' && back.length > 0 ? back : '/'
-  void router.push(target === route.fullPath ? '/' : target)
+  navigateBack(router)
 }
 
 function focusFirstInvalidField() {
