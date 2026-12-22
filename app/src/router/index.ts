@@ -7,6 +7,7 @@ import {
 } from 'vue-router'
 import AboutView from '@/views/AboutView.vue'
 import CustomDrinkView from '@/views/CustomDrinkView.vue'
+import EditDrinkView from '@/views/EditDrinkView.vue'
 import FavoritesView from '@/views/FavoritesView.vue'
 import GraphView from '@/views/GraphView.vue'
 import MainView from '@/views/MainView.vue'
@@ -37,7 +38,11 @@ export const routes = [
     name: 'favorites',
     component: FavoritesView,
   },
-  // Reserved for the in-place drink editing flow.
+  {
+    path: '/drinks/:index(\\d+)/edit',
+    name: 'drink-edit',
+    component: EditDrinkView,
+  },
   {
     path: '/graph',
     name: 'graph',

@@ -185,7 +185,10 @@ describe('MainView', () => {
       'aria-disabled',
       'true',
     )
-    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
 
     // when
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }))

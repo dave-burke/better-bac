@@ -79,6 +79,7 @@ describe('accessibility smoke checks', () => {
   for (const route of [
     '/',
     '/drinks/new',
+    '/drinks/0/edit',
     '/favorites',
     '/graph',
     '/prefs',

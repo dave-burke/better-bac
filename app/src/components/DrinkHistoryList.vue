@@ -12,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   delete: [index: number]
   addAgain: [drink: Drink]
+  edit: [index: number]
 }>()
 
 const hasDrinks = computed(() => props.drinks.length > 0)
@@ -79,7 +80,7 @@ function timeLeftInSystem(drink: Drink): string {
 
               <v-list role="menu" aria-label="Drink actions">
                 <v-list-item role="menuitem" title="Add again" @click="emit('addAgain', drink)" />
-                <v-list-item role="menuitem" title="Edit" disabled aria-disabled="true" />
+                <v-list-item role="menuitem" title="Edit" @click="emit('edit', index)" />
                 <v-divider role="separator" />
                 <v-list-item role="menuitem" title="Delete" @click="emit('delete', index)" />
               </v-list>

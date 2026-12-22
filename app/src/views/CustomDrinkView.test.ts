@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/vue'
+import { render, screen, waitFor } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { createPinia } from 'pinia'
 import { afterEach, describe, expect, test, vi } from 'vitest'
@@ -220,14 +220,7 @@ describe('main screen custom drink entry points', () => {
     // when
     await user.click(screen.getByRole('button', { name: 'Actions for Wine' }))
 
-    // then
-    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
-
-    // when
-    await user.click(screen.getByRole('menuitem', { name: 'Add again' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Add again' }))
 
     // then
     await waitFor(() => expect(router.currentRoute.value.path).toBe('/drinks/new'))
@@ -258,29 +251,5 @@ describe('main screen custom drink entry points', () => {
       units: 'ml',
     })
     expect(screen.getAllByText('Wine')).toHaveLength(2)
-  })
-
-  test('Add again from a drink with a menu keeps Edit disabled', async () => {
-    // given
-    const now = TEST_NOW
-    const { user } = await setup({
-      data: makeDomainData({
-        now,
-        drinks: [makeDrink({ name: 'Beer', time: now - 60_000 })],
-        bac: 0.02,
-      }),
-      initialRoute: '/',
-    })
-
-    // when
-    await user.click(screen.getByRole('button', { name: 'Actions for Beer' }))
-    const menu = await screen.findByRole('menu', { name: 'Drink actions' })
-
-    // then
-    expect(within(menu).getByRole('menuitem', { name: 'Add again' })).toBeInTheDocument()
-    expect(within(menu).getByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
   })
 })
