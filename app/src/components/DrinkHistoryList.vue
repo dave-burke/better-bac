@@ -48,7 +48,7 @@ function timeLeftInSystem(drink: Drink): string {
 
     <div v-else class="mb-4">
       <section v-for="group in groups" :key="group.status">
-        <h3 :id="group.headingId" class="text-label-large font-weight-bold px-4 py-2">
+        <h3 :id="group.headingId" class="group-divider text-label-large font-weight-bold py-2">
           {{ group.status }}
         </h3>
 
@@ -59,21 +59,23 @@ function timeLeftInSystem(drink: Drink): string {
             class="drink-row"
             role="listitem"
           >
-            <div class="d-flex flex-wrap justify-space-between align-start ga-2">
-              <div class="text-title-medium font-weight-medium drink-name">
-                {{ formatName(drink.name) }}
+            <div :class="{ 'text-medium-emphasis': drink.bac === 0 }">
+              <div class="d-flex flex-wrap justify-space-between align-start ga-2">
+                <div class="text-title-medium font-weight-medium drink-name">
+                  {{ formatName(drink.name) }}
+                </div>
+                <div class="text-body-small text-medium-emphasis text-no-wrap flex-shrink-0">
+                  {{ drinkDateTime(drink) }}
+                </div>
               </div>
-              <div class="text-body-small text-medium-emphasis text-no-wrap flex-shrink-0">
-                {{ drinkDateTime(drink) }}
+              <div class="text-body-medium">
+                {{ formatVol(drink.vol, drink) }} / {{ formatAbv(drink.abv) }} /
+                {{ formatBac(drink.origBac) }}
               </div>
-            </div>
-            <div class="text-body-medium">
-              {{ formatVol(drink.vol, drink) }} / {{ formatAbv(drink.abv) }} /
-              {{ formatBac(drink.origBac) }}
-            </div>
-            <div class="text-body-small">BAC change when added: {{ formatBacDelta(drink) }}</div>
-            <div v-if="timeLeftInSystem(drink)" class="text-body-small">
-              {{ timeLeftInSystem(drink) }}
+              <div class="text-body-small">BAC change when added: {{ formatBacDelta(drink) }}</div>
+              <div v-if="timeLeftInSystem(drink)" class="text-body-small">
+                {{ timeLeftInSystem(drink) }}
+              </div>
             </div>
 
             <template #append>
@@ -105,6 +107,29 @@ function timeLeftInSystem(drink: Drink): string {
 </template>
 
 <style scoped>
+.group-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgb(var(--v-theme-link));
+  text-transform: uppercase;
+}
+
+.group-divider::before,
+.group-divider::after {
+  content: '';
+  height: 4px;
+  background: rgb(var(--v-theme-primary));
+}
+
+.group-divider::before {
+  width: 12px;
+}
+
+.group-divider::after {
+  flex: 1;
+}
+
 .drink-name {
   min-width: 0;
   overflow-wrap: anywhere;
