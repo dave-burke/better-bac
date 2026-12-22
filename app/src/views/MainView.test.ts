@@ -97,7 +97,7 @@ describe('MainView', () => {
     expect(screen.getByText('At or above your limit')).toBeInTheDocument()
   })
 
-  test('renders status dividers, formatted drink details, and omits time left for history', async () => {
+  test('renders drinks in labeled groups, formatted drink details, and omits time left for history', async () => {
     // given
     const now = Temporal.Now.instant().epochMilliseconds
     const fresh = makeDrink({
@@ -131,8 +131,11 @@ describe('MainView', () => {
     await setup({ data, now })
 
     // then
-    expect(screen.getByText('In your system')).toBeInTheDocument()
-    expect(screen.getByText('Out of your system')).toBeInTheDocument()
+    const active = within(screen.getByRole('list', { name: 'In your system' }))
+    expect(active.getByText('Fresh Beer')).toBeInTheDocument()
+    expect(active.getByText('Processing Wine')).toBeInTheDocument()
+    const out = within(screen.getByRole('list', { name: 'Out of your system' }))
+    expect(out.getByText('Old Whiskey')).toBeInTheDocument()
 
     expect(screen.getByText('Fresh Beer')).toBeInTheDocument()
     expect(screen.getByText('16oz / 5% / 0.02')).toBeInTheDocument()
@@ -192,7 +195,7 @@ describe('MainView', () => {
 
     // then
     expect(screen.queryByText('Processing Wine', { exact: true })).not.toBeInTheDocument()
-    expect(screen.getByText('In your system')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'In your system' })).toBeInTheDocument()
     expect(storedDrinks(adapter).map((drink: { name: string }) => drink.name)).toEqual([
       'Fresh Beer',
       'Old Whiskey',
@@ -203,12 +206,73 @@ describe('MainView', () => {
 
     // then
     expect(screen.getByText('Processing Wine')).toBeInTheDocument()
-    expect(screen.getByText('In your system')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'In your system' })).toBeInTheDocument()
     expect(storedDrinks(adapter).map((drink: { name: string }) => drink.name)).toEqual([
       'Fresh Beer',
       'Processing Wine',
       'Old Whiskey',
     ])
+  })
+
+  test('deletes, restores, and re-adds a drink that is out of the system', async () => {
+    // given
+    const now = Temporal.Now.instant().epochMilliseconds
+    const drinks = [
+      makeDrink({ name: 'Fresh Beer', bac: 0.02, origBac: 0.02, time: now - 600_000 }),
+      makeDrink({ name: 'Old Whiskey', bac: 0, origBac: 0.04, time: now - 10_800_000 }),
+    ]
+    const { user, adapter, router } = await setup({
+      data: makeDomainData({ now, drinks, bac: 0.02 }),
+      now,
+    })
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Actions for Old Whiskey' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+
+    // then
+    expect(screen.queryByText('Old Whiskey')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Out of your system' })).not.toBeInTheDocument()
+    expect(screen.getByText('Fresh Beer')).toBeInTheDocument()
+
+    // when
+    await user.click(await screen.findByRole('button', { name: 'Undo' }))
+
+    // then
+    const out = within(screen.getByRole('list', { name: 'Out of your system' }))
+    expect(out.getByText('Old Whiskey')).toBeInTheDocument()
+    expect(storedDrinks(adapter).map((drink: { name: string }) => drink.name)).toEqual([
+      'Fresh Beer',
+      'Old Whiskey',
+    ])
+
+    // when
+    await user.click(screen.getByRole('button', { name: 'Actions for Old Whiskey' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Add again' }))
+
+    // then
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/drinks/new'))
+  })
+
+  test('moves a drink out of the system once its BAC reaches zero', async () => {
+    // given
+    const data = makeDomainData({
+      now: TEST_NOW,
+      drinks: [makeDrink({ name: 'Beer', bac: 0.0001, origBac: 0.02, time: TEST_NOW - 600_000 })],
+      bac: 0.0001,
+    })
+    await setup({ data, now: TEST_NOW, fakeTime: true })
+    expect(screen.getByRole('list', { name: 'In your system' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Out of your system' })).not.toBeInTheDocument()
+
+    // when
+    vi.advanceTimersByTime(REFRESH_INTERVAL_MS)
+    await nextTick()
+
+    // then
+    const out = within(screen.getByRole('list', { name: 'Out of your system' }))
+    expect(out.getByText('Beer')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'In your system' })).not.toBeInTheDocument()
   })
 
   test('prunes expired history on startup while preserving active drinks', async () => {
