@@ -6,7 +6,7 @@
 import { calcTimeTo, roundBac } from './bac'
 import type { BacState, Drink, HistoryStatus, Prefs } from './types'
 
-/** Return the history divider label for a drink, based on its remaining BAC. */
+/** Return the history group label for a drink, based on its remaining BAC. */
 export function divideHistory(
   item: Pick<Drink, 'bac' | 'origBac'> | null | undefined,
 ): HistoryStatus | undefined {
@@ -15,9 +15,6 @@ export function divideHistory(
   }
   if (item.bac === 0) {
     return 'Out of your system'
-  }
-  if (item.bac < item.origBac) {
-    return 'Being processed'
   }
   return 'In your system'
 }

@@ -72,4 +72,4 @@ export interface DrinkDraft {
   time?: number
 }
 
-export type HistoryStatus = 'Out of your system' | 'Being processed' | 'In your system'
+export type HistoryStatus = 'Out of your system' | 'In your system'

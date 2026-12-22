@@ -132,7 +132,6 @@ describe('MainView', () => {
 
     // then
     expect(screen.getByText('In your system')).toBeInTheDocument()
-    expect(screen.getByText('Being processed')).toBeInTheDocument()
     expect(screen.getByText('Out of your system')).toBeInTheDocument()
 
     expect(screen.getByText('Fresh Beer')).toBeInTheDocument()
@@ -193,8 +192,7 @@ describe('MainView', () => {
 
     // then
     expect(screen.queryByText('Processing Wine', { exact: true })).not.toBeInTheDocument()
-    expect(screen.queryByText('In your system')).not.toBeInTheDocument()
-    expect(screen.getByText('Being processed')).toBeInTheDocument()
+    expect(screen.getByText('In your system')).toBeInTheDocument()
     expect(storedDrinks(adapter).map((drink: { name: string }) => drink.name)).toEqual([
       'Fresh Beer',
       'Old Whiskey',
@@ -205,7 +203,7 @@ describe('MainView', () => {
 
     // then
     expect(screen.getByText('Processing Wine')).toBeInTheDocument()
-    expect(screen.getByText('Being processed')).toBeInTheDocument()
+    expect(screen.getByText('In your system')).toBeInTheDocument()
     expect(storedDrinks(adapter).map((drink: { name: string }) => drink.name)).toEqual([
       'Fresh Beer',
       'Processing Wine',

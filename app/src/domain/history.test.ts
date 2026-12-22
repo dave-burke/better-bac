@@ -66,7 +66,7 @@ describe('history', () => {
       expect(result).toBeUndefined()
     })
 
-    test('classifies out-of-system, being-processed, and in-system drinks', () => {
+    test('classifies cleared, partly processed, and untouched drinks', () => {
       // given
       const drinks = [
         makeDrink({ bac: 0, origBac: 0.02 }),
@@ -78,7 +78,7 @@ describe('history', () => {
       const statuses = drinks.map((drink) => divideHistory(drink))
 
       // then
-      expect(statuses).toEqual(['Out of your system', 'Being processed', 'In your system'])
+      expect(statuses).toEqual(['Out of your system', 'In your system', 'In your system'])
     })
   })
 
