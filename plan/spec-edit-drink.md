@@ -30,25 +30,25 @@ Let the user correct a logged drink's name, A.B.V., volume, units, or time witho
 
 ## Implementation plan
 
-- [ ] **Engine:** add `updateDrink(state, prefs, index, draft, clock)` to `engine.ts`.
+- [x] **Engine:** add `updateDrink(state, prefs, index, draft, clock)` to `engine.ts`.
   - Ignore invalid indices.
   - Recompute `origBac` from the current preferences.
   - Keep the list position if the time is unchanged; otherwise remove and re-insert the drink in order.
   - Run `recalculate` and `updateStatus`.
-- [ ] **Store:** add `updateDrinkAt(index, draft, clock)`, using one `$patch` and leaving `favDrinks` alone.
-- [ ] **Time handling:** add a helper to `drinkTime.ts` that resolves a local date and time to an instant and rejects future values.
-- [ ] **Form:** accept an optional `time` in `DrinkFormValues`. When present:
+- [x] **Store:** add `updateDrinkAt(index, draft, clock)`, using one `$patch` and leaving `favDrinks` alone.
+- [x] **Time handling:** add a helper to `drinkTime.ts` that resolves a local date and time to an instant and rejects future values.
+- [x] **Form:** accept an optional `time` in `DrinkFormValues`. When present:
   - Pre-fill date and time, and show the date field.
   - Keep the original millisecond timestamp unless the date or time is edited.
   - Validate the date and time, and focus the first invalid field.
   - Omit the "Yesterday" hint.
-- [ ] **View and route:** add `EditDrinkView.vue` at `/drinks/:index(\d+)/edit`, named `drink-edit`.
+- [x] **View and route:** add `EditDrinkView.vue` at `/drinks/:index(\d+)/edit`, named `drink-edit`.
   - Use the heading "Edit drink" and submit label "Save".
   - Return with `navigateBack` on save, cancel, or Back.
   - Redirect home if the index does not exist.
-- [ ] **Entry point:** enable **Edit**, emit `edit` with the index, and navigate from `MainView.vue`.
-- [ ] **Manual:** describe Edit in `MainScreenTopic.vue`, and point to it from "Have another" in `AddingADrinkTopic.vue`.
-- [ ] **Tests:** cover the cases below, replace the two assertions in `CustomDrinkView.test.ts` that Edit is disabled, and add the route to `App.a11y.test.ts`.
+- [x] **Entry point:** enable **Edit**, emit `edit` with the index, and navigate from `MainView.vue`.
+- [x] **Manual:** describe Edit in `MainScreenTopic.vue`, and point to it from "Have another" in `AddingADrinkTopic.vue`.
+- [x] **Tests:** cover the cases below, replace the two assertions in `CustomDrinkView.test.ts` that Edit is disabled, and add the route to `App.a11y.test.ts`.
 
 ## Acceptance criteria
 
